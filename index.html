@@ -481,19 +481,25 @@
         spawnBurst(wizard.x + wizard.facing * 19, wizard.y - 10, spell.color, 4);
       }
 
-      function castFlameNova(wizard, target) {
+      function castSpecialSpell(wizard, target) {
         const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
-        if (state !== "playing" || element !== "fire" || wizard.flameNovaCooldown > 0) return;
-        wizard.flameNovaCooldown = wizard.isEnemy ? 5 : 4.5;
-        novaEffects.push({ x: wizard.x, y: wizard.y, radius: 12, maxRadius: 150, life: .38, maxLife: .38 });
-        spawnBurst(wizard.x, wizard.y - 7, elementTypes.fire.color, 20);
+        const spell = elementTypes[element];
+        if (state !== "playing" || !spell.specialName || wizard.specialCooldown > 0) return;
+        wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? .8 : 0);
+        specialEffects.push({
+          x: wizard.x, y: wizard.y, radius: 12,
+          maxRadius: spell.specialRange, life: .42, maxLife: .42,
+          element, color: spell.color
+        });
+        spawnBurst(wizard.x, wizard.y - 7, spell.color, 20);
 
         const dx = target.x - wizard.x;
         const dy = target.y - wizard.y;
-        if (Math.hypot(dx, dy) <= 150 + target.radius) {
+        if (Math.hypot(dx, dy) <= spell.specialRange + target.radius) {
           hit(target, {
-            owner: wizard, element: "fire", damage: 16,
-            color: elementTypes.fire.color, vx: dx || wizard.facing, vy: dy || 0
+            owner: wizard, element, damage: spell.specialDamage,
+            color: spell.color, knockback: spell.specialKnockback || 1,
+            vx: dx || wizard.facing, vy: dy || 0
           });
         }
       }
@@ -520,11 +526,14 @@
         if (projectile.element === "fire") {
           target.burnTimer = Math.max(target.burnTimer, 1.8);
           target.burnTick = Math.min(target.burnTick || .45, .45);
+        } else if (projectile.element === "water") {
+          target.burnTimer = 0;
+          target.burnTick = 0;
         }
         target.flash = .18;
         target.invulnerable = .32;
         const knock = Math.hypot(projectile.vx, projectile.vy) || 1;
-        const force = spell.knockback || 1;
+        const force = projectile.knockback || spell.knockback || 1;
         target.x += projectile.vx / knock * 13 * force;
         target.y += projectile.vy / knock * 8 * force;
         spawnBurst(target.x, target.y - 7, projectile.color, 13);
@@ -548,7 +557,7 @@
           wizard.invulnerable -= dt;
           wizard.flash -= dt;
           wizard.slowTimer = Math.max(0, wizard.slowTimer - dt);
-          wizard.flameNovaCooldown = Math.max(0, wizard.flameNovaCooldown - dt);
+          wizard.specialCooldown = Math.max(0, wizard.specialCooldown - dt);
           if (wizard.burnTimer > 0) {
             wizard.burnTimer = Math.max(0, wizard.burnTimer - dt);
             wizard.burnTick -= dt;
@@ -603,7 +612,8 @@
         enemy.facing = Math.sign(player.x - enemy.x) || enemy.facing;
         const enemyDistance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
         if (enemyDistance < 510) cast(enemy, player);
-        if (enemyDistance < 150) castFlameNova(enemy, player);
+        const enemySpell = elementTypes[enemy.appearance.element];
+        if (enemySpell.specialName && enemyDistance < enemySpell.specialRange) castSpecialSpell(enemy, player);
 
         for (let i = projectiles.length - 1; i >= 0; i--) {
           const shot = projectiles[i];
@@ -627,11 +637,11 @@
           particle.vy *= Math.pow(.08, dt);
           if (particle.life <= 0) particles.splice(i, 1);
         }
-        for (let i = novaEffects.length - 1; i >= 0; i--) {
-          const effect = novaEffects[i];
+        for (let i = specialEffects.length - 1; i >= 0; i--) {
+          const effect = specialEffects[i];
           effect.life -= dt;
           effect.radius = effect.maxRadius * (1 - Math.max(0, effect.life) / effect.maxLife);
-          if (effect.life <= 0) novaEffects.splice(i, 1);
+          if (effect.life <= 0) specialEffects.splice(i, 1);
         }
         updateHud();
       }
@@ -1348,9 +1358,9 @@
       window.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
-        const elementIndex = ["1", "2", "3", "4"].indexOf(key);
+        const elementIndex = ["1", "2", "3", "4", "5"].indexOf(key);
         if (elementIndex !== -1) {
-          selectElement(["fire", "frost", "nature", "storm"][elementIndex]);
+          selectElement(["fire", "frost", "nature", "storm", "water"][elementIndex]);
           return;
         }
         if (key === "escape" && state === "playing") {
@@ -1369,7 +1379,7 @@
         }
         keys.add(key);
         if (key === " " && state === "playing") cast(player, enemy);
-        if (key === "q" && state === "playing") castFlameNova(player, enemy);
+        if (key === "q" && state === "playing") castSpecialSpell(player, enemy);
       });
       window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
       window.addEventListener("blur", () => keys.clear());
