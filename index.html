@@ -351,11 +351,11 @@
           <p class="subtitle">A moonlit duel above the enchanted realm of Aethermoor.</p>
         </div>
       </div>
-      <div class="round-pill">✧ &nbsp; STARFALL ACADEMY · MOONLIT HALL</div>
+      <div class="round-pill">✧ &nbsp; LEVEL 1 · MOONLIT HALL · LOW HAZARDS</div>
     </header>
 
     <section class="arena-frame" aria-label="Wizard Duel game">
-      <canvas id="arena" width="960" height="540" aria-label="A magical arena where you duel an apprentice wizard"></canvas>
+      <canvas id="arena" width="960" height="540" aria-label="Level 1 moonlit arena with two gentle mana vent hazards"></canvas>
       <div class="hud" aria-live="polite">
         <div class="combatant">
           <div class="fighter-name"><span class="sigil">✦</span> You <span id="playerHpText">100</span></div>
@@ -451,6 +451,10 @@
         { name: "Earth Warden", style: "earth", element: "earth", weakness: "wind", robe: "#806044", mantle: "#493c33", trim: "#e4bd83", skin: "#dfb894", hair: "#3d3027", magic: "#d8aa68" },
         { name: "Gale Dancer", style: "wind", element: "wind", weakness: "frost", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
       ];
+      const arenaHazards = [
+        { x: 365, y: 377, radius: 22 },
+        { x: 595, y: 377, radius: 22 }
+      ];
       const elementTypes = {
         fire: { name: "Fire", spellName: "Fireball", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, energyCost: 11, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialEnergyCost: 32, specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
         frost: { name: "Frost", spellName: "Ice Shard", color: "#79e5ff", light: "#e1fbff", glow: "rgba(121, 229, 255, .9)", damage: 16, energyCost: 8, speed: 360, radius: 8, cooldown: .4, slow: 1.15 },
@@ -484,7 +488,8 @@
           x, y, prevX: x, prevY: y, hp: 100, energy: maxEnergy, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
           appearance: isEnemy ? appearance || enemyRoster[0] : null,
           element: isEnemy ? (appearance || enemyRoster[0]).element : selectedElement,
-          slowTimer: 0, burnTimer: 0, burnTick: 0, castFeedback: "", castFeedbackTimer: 0,
+          slowTimer: 0, burnTimer: 0, burnTick: 0, hazardCooldown: 0,
+          castFeedback: "", castFeedbackTimer: 0,
           specialCooldown: isEnemy ? 2.8 : 0,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
@@ -723,6 +728,7 @@
           wizard.slowTimer = Math.max(0, wizard.slowTimer - dt);
           wizard.specialCooldown = Math.max(0, wizard.specialCooldown - dt);
           wizard.castFeedbackTimer = Math.max(0, wizard.castFeedbackTimer - dt);
+          wizard.hazardCooldown = Math.max(0, wizard.hazardCooldown - dt);
           if (wizard.burnTimer > 0) {
             wizard.burnTimer = Math.max(0, wizard.burnTimer - dt);
             wizard.burnTick -= dt;
@@ -730,6 +736,18 @@
               wizard.burnTick = .55;
               wizard.hp = Math.max(0, wizard.hp - 2);
               spawnBurst(wizard.x, wizard.y - 12, elementTypes.fire.color, 3);
+              if (wizard.hp <= 0) endGame(wizard === enemy ? "player" : "enemy");
+            }
+          }
+          if (wizard.hazardCooldown <= 0) {
+            const hazard = arenaHazards.find(zone =>
+              Math.hypot(wizard.x - zone.x, wizard.y - zone.y) < zone.radius + wizard.radius * .55
+            );
+            if (hazard) {
+              wizard.hp = Math.max(0, wizard.hp - 2);
+              wizard.hazardCooldown = 2.4;
+              wizard.slowTimer = Math.max(wizard.slowTimer, .2);
+              spawnBurst(wizard.x, wizard.y - 7, "#b8d9cf", 5);
               if (wizard.hp <= 0) endGame(wizard === enemy ? "player" : "enemy");
             }
           }
@@ -1603,8 +1621,48 @@
         ctx.restore();
       }
 
+      function drawArenaHazards() {
+        arenaHazards.forEach((hazard, index) => {
+          const pulse = .5 + Math.sin(now * .002 + index * Math.PI) * .5;
+          const outerRadius = hazard.radius + 9;
+          ctx.save();
+
+          const glow = ctx.createRadialGradient(hazard.x, hazard.y, 3, hazard.x, hazard.y, outerRadius * 1.5);
+          glow.addColorStop(0, `rgba(144, 216, 198, ${.1 + pulse * .08})`);
+          glow.addColorStop(1, "rgba(144, 216, 198, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(hazard.x, hazard.y, outerRadius * 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.setLineDash([3, 6]);
+          ctx.strokeStyle = `rgba(188, 224, 204, ${.25 + pulse * .2})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(hazard.x, hazard.y, outerRadius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = "rgba(166, 218, 198, .42)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(hazard.x, hazard.y, hazard.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = `rgba(190, 235, 211, ${.3 + pulse * .2})`;
+          ctx.beginPath();
+          ctx.moveTo(hazard.x, hazard.y - 6);
+          ctx.lineTo(hazard.x + 5, hazard.y);
+          ctx.lineTo(hazard.x, hazard.y + 6);
+          ctx.lineTo(hazard.x - 5, hazard.y);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
       function render() {
         drawBackground();
+        drawArenaHazards();
         if (player && enemy) {
           drawWizard(player);
           drawWizard(enemy);
