@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111522">
+  <title>Wizard Duel — Arcane Arena</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f0ff;
+      --muted: #9c9bb2;
+      --panel: rgba(24, 27, 45, .84);
+      --line: rgba(211, 199, 255, .13);
+      --violet: #ad8cff;
+      --gold: #f2c879;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(86, 66, 131, .2), transparent 48%),
+        #10131d;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .game-shell { width: min(100%, 1040px); }
+    .masthead {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 4px 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 13px; }
+    .brand-mark {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border: 1px solid rgba(202, 177, 255, .35);
+      border-radius: 14px;
+      color: #dec9ff;
+      background: linear-gradient(145deg, rgba(148, 105, 221, .28), rgba(56, 49, 88, .22));
+      box-shadow: inset 0 1px rgba(255,255,255,.1), 0 6px 24px rgba(130, 90, 212, .1);
+      font-size: 23px;
+    }
+    h1 { margin: 0; font-size: clamp(20px, 3vw, 27px); letter-spacing: -.045em; line-height: 1.1; }
+    .eyebrow {
+      margin: 0 0 4px;
+      color: #b19dce;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .subtitle { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .round-pill {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      color: #c4bdd5;
+      background: rgba(255,255,255,.025);
+      font-size: 11px;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    .arena-frame {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(196, 179, 242, .2);
+      border-radius: 16px;
+      background: #17182b;
+      box-shadow: 0 28px 80px rgba(0,0,0,.4), 0 0 55px rgba(120, 83, 192, .08);
+    }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 9; }
+    .hud {
+      position: absolute;
+      inset: 14px 16px auto;
+      display: grid;
+      grid-template-columns: 1fr 72px 1fr;
+      align-items: start;
+      gap: 18px;
+      pointer-events: none;
+    }
+    .combatant { min-width: 0; }
+    .combatant.enemy { text-align: right; }
+    .fighter-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      color: #f2edfc;
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .enemy .fighter-name { justify-content: flex-end; }
+    .sigil { color: #c4a4ff; font-size: 14px; }
+    .enemy .sigil { color: #ff9a9e; }
+    .health-track {
+      height: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 99px;
+      background: rgba(9, 10, 21, .7);
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .health-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #aa82ff, #d6a9ff);
+      transition: width .18s ease;
+    }
+    .enemy .health-fill { margin-left: auto; background: linear-gradient(90deg, #ffb078, #ff798f); }
+    .round-clock {
+      margin-top: 1px;
+      color: #f5e5bb;
+      font-family: Georgia, serif;
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      text-shadow: 0 1px 12px rgba(247, 204, 127, .3);
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(13, 14, 26, .25), rgba(13, 14, 26, .65));
+      text-align: center;
+    }
+    .overlay[hidden] { display: none; }
+    .card {
+      width: min(100%, 385px);
+      padding: 27px 30px 25px;
+      border: 1px solid rgba(217, 199, 255, .2);
+      border-radius: 16px;
+      background: rgba(23, 24, 42, .88);
+      box-shadow: 0 18px 55px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.06);
+      backdrop-filter: blur(12px);
+    }
+    .card-kicker {
+      margin: 0 0 8px;
+      color: #c5a5ff;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .card h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 5vw, 38px); font-weight: 500; letter-spacing: -.04em; }
+    .card-copy { margin: 10px auto 18px; max-width: 290px; color: #b9b5ca; font-size: 12px; line-height: 1.6; }
+    .start-button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 22px;
+      color: #221832;
+      background: linear-gradient(135deg, #ddc2ff, #ad8bfa);
+      box-shadow: 0 5px 20px rgba(165, 121, 255, .23), inset 0 1px rgba(255,255,255,.6);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .start-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .start-button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .key-hint { margin: 14px 0 0; color: #8c899f; font-size: 10px; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 22px;
+      padding: 13px 10px 0;
+      color: #9896aa;
+      font-size: 11px;
+    }
+    .controls span { display: inline-flex; align-items: center; gap: 6px; }
+    kbd {
+      min-width: 22px;
+      padding: 3px 6px;
+      border: 1px solid rgba(222, 211, 255, .15);
+      border-radius: 5px;
+      color: #d3c4ed;
+      background: rgba(255,255,255,.04);
+      font: 10px ui-monospace, SFMono-Regular, Consolas, monospace;
+      text-align: center;
+    }
+    @media (max-width: 560px) {
+      body { padding: 14px 10px; }
+      .masthead { align-items: center; margin-bottom: 11px; }
+      .brand-mark { width: 38px; height: 38px; border-radius: 12px; }
+      .subtitle { display: none; }
+      .round-pill { padding: 7px 9px; font-size: 9px; }
+      .arena-frame { border-radius: 11px; }
+      .hud { inset: 9px 9px auto; grid-template-columns: 1fr 40px 1fr; gap: 8px; }
+      .fighter-name { margin-bottom: 4px; font-size: 8px; }
+      .sigil { font-size: 10px; }
+      .health-track { height: 6px; }
+      .round-clock { font-size: 17px; }
+      .card { padding: 20px 17px; }
+      .card-copy { margin: 8px auto 13px; font-size: 11px; }
+      .controls { gap: 7px 13px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <p class="eyebrow">The old academy presents</p>
+          <h1>Wizard Duel</h1>
+          <p class="subtitle">One arena. Two apprentices. A little friendly fire.</p>
+        </div>
+      </div>
+      <div class="round-pill">✧ &nbsp; DUEL IN THE MOONLIT HALL</div>
+    </header>
+
+    <section class="arena-frame" aria-label="Wizard Duel game">
+      <canvas id="arena" width="960" height="540" aria-label="A magical arena where you duel an apprentice wizard"></canvas>
+      <div class="hud" aria-live="polite">
+        <div class="combatant">
+          <div class="fighter-name"><span class="sigil">✦</span> You <span id="playerHpText">100</span></div>
+          <div class="health-track"><div class="health-fill" id="playerHealth"></div></div>
+        </div>
+        <div class="round-clock" id="clock">60</div>
+        <div class="combatant enemy">
+          <div class="fighter-name"><span id="enemyHpText">100</span> Rival <span class="sigil">✧</span></div>
+          <div class="health-track"><div class="health-fill" id="enemyHealth"></div></div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <p class="card-kicker">Welcome to the dueling hall</p>
+          <h2 id="overlayTitle">Ready your wand</h2>
+          <p class="card-copy" id="overlayCopy">Outwit your rival, dodge their spells, and be the last wizard standing.</p>
+          <button class="start-button" id="startButton" type="button">Enter the arena</button>
+          <p class="key-hint">Best of luck, apprentice. The portraits are watching.</p>
+        </div>
+      </div>
+    </section>
+    <nav class="controls" aria-label="Game controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>SPACE</kbd> Cast</span>
+      <span><kbd>SHIFT</kbd> Dash</span>
+      <span><kbd>ESC</kbd> Pause</span>
+    </nav>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const canvas = document.getElementById("arena");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlayCopy = document.getElementById("overlayCopy");
+      const startButton = document.getElementById("startButton");
+      const clockNode = document.getElementById("clock");
+      const playerBar = document.getElementById("playerHealth");
+      const enemyBar = document.getElementById("enemyHealth");
+      const playerHpText = document.getElementById("playerHpText");
+      const enemyHpText = document.getElementById("enemyHpText");
+      const W = canvas.width;
+      const H = canvas.height;
+      const keys = new Set();
+      const stars = Array.from({ length: 92 }, (_, i) => ({
+        x: (i * 173 + 37) % W,
+        y: (i * 97 + 19) % 310,
+        r: .7 + (i % 4) * .34,
+        phase: i * .73
+      }));
+      let state = "title";
+      let player;
+      let enemy;
+      let projectiles = [];
+      let particles = [];
+      let clock = 60;
+      let lastTime = 0;
+      let now = 0;
+      let enemyThink = 0;
+      let animationFrame;
+
+      function makeWizard(x, y, isEnemy) {
+        return {
+          x, y, hp: 100, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
+          castCooldown: .15, dashCooldown: 0, dashTime: 0,
+          vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
+        };
+      }
+
+      function startGame() {
+        player = makeWizard(210, 348, false);
+        enemy = makeWizard(750, 348, true);
+        projectiles = [];
+        particles = [];
+        clock = 60;
+        enemyThink = 0;
+        state = "playing";
+        overlay.hidden = true;
+        updateHud();
+        lastTime = performance.now();
+      }
+
+      function endGame(winner) {
+        if (state !== "playing") return;
+        state = "over";
+        overlayTitle.textContent = winner === "player" ? "A fine victory!" : winner === "draw" ? "A perfect tie" : "Back to the books";
+        overlayCopy.textContent = winner === "player"
+          ? "Your rival yields. The academy will be talking about this one."
+          : winner === "draw" ? "Both wizards are out of magic. Call it a draw."
+          : "Your rival takes the round. Rest, recharge, and challenge them again.";
+        startButton.textContent = "Duel again";
+        overlay.hidden = false;
+      }
+
+      function updateHud() {
+        const p = Math.max(0, Math.ceil(player.hp));
+        const e = Math.max(0, Math.ceil(enemy.hp));
+        playerBar.style.width = `${p}%`;
+        enemyBar.style.width = `${e}%`;
+        playerHpText.textContent = p;
+        enemyHpText.textContent = e;
+        clockNode.textContent = Math.ceil(clock);
+      }
+
+      function spawnBurst(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 25 + Math.random() * 105;
+          particles.push({
+            x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: .3 + Math.random() * .42, maxLife: .72,
+            size: 1.5 + Math.random() * 3, color
+          });
+        }
+      }
+
+      function cast(wizard, target) {
+        if (wizard.castCooldown > 0 || state !== "playing") return;
+        const dx = target.x - wizard.x;
+        const dy = target.y - wizard.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const speed = 390;
+        wizard.facing = Math.sign(dx) || wizard.facing;
+        wizard.castCooldown = wizard.isEnemy ? .82 + Math.random() * .35 : .32;
+        projectiles.push({
+          x: wizard.x + dx / distance * 23,
+          y: wizard.y - 7 + dy / distance * 18,
+          vx: dx / distance * speed,
+          vy: dy / distance * speed,
+          life: 2.2,
+          owner: wizard,
+          color: wizard.isEnemy ? "#ff9b9e" : "#c5a0ff",
+          radius: 7
+        });
+        spawnBurst(wizard.x + wizard.facing * 19, wizard.y - 10, wizard.isEnemy ? "#ffaaaa" : "#d9bdff", 4);
+      }
+
+      function dash(wizard, dx, dy) {
+        if (wizard.dashCooldown > 0 || wizard.dashTime > 0 || (!dx && !dy)) return;
+        const length = Math.hypot(dx, dy);
+        wizard.vx = dx / length * 620;
+        wizard.vy = dy / length * 620;
+        wizard.dashTime = .14;
+        wizard.dashCooldown = 1.15;
+        wizard.invulnerable = .2;
+        spawnBurst(wizard.x, wizard.y, wizard.isEnemy ? "#ff9b9e" : "#c5a0ff", 10);
+      }
+
+      function hit(target, projectile) {
+        if (target.invulnerable > 0) return;
+        target.hp = Math.max(0, target.hp - 20);
+        target.flash = .18;
+        target.invulnerable = .32;
+        const knock = Math.hypot(projectile.vx, projectile.vy) || 1;
+        target.x += projectile.vx / knock * 13;
+        target.y += projectile.vy / knock * 8;
+        spawnBurst(target.x, target.y - 7, projectile.color, 13);
+        if (target.hp <= 0) endGame(target === enemy ? "player" : "enemy");
+      }
+
+      function clampWizard(wizard) {
+        wizard.x = Math.max(42, Math.min(W - 42, wizard.x));
+        wizard.y = Math.max(205, Math.min(465, wizard.y));
+      }
+
+      function update(dt) {
+        if (state !== "playing") return;
+        clock = Math.max(0, clock - dt);
+        if (clock <= 0) {
+          endGame(player.hp === enemy.hp ? "draw" : player.hp > enemy.hp ? "player" : "enemy");
+        }
+        for (const wizard of [player, enemy]) {
+          wizard.castCooldown -= dt;
+          wizard.dashCooldown -= dt;
+          wizard.invulnerable -= dt;
+          wizard.flash -= dt;
+        }
+
+        let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+        let dy = (keys.has("s") || keys.has("arrowdown") ? 1 : 0) - (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+        if (keys.has("shift")) dash(player, dx, dy);
+        if (player.dashTime > 0) {
+          player.dashTime -= dt;
+          player.x += player.vx * dt;
+          player.y += player.vy * dt;
+        } else {
+          const length = Math.hypot(dx, dy);
+          if (length) { dx /= length; dy /= length; }
+          player.x += dx * 205 * dt;
+          player.y += dy * 205 * dt;
+          if (dx) player.facing = Math.sign(dx);
+          player.walk += (length ? dt * 13 : 0);
+        }
+        clampWizard(player);
+        if (keys.has(" ")) cast(player, enemy);
+
+        enemyThink -= dt;
+        if (enemyThink <= 0) {
+          enemyThink = .34 + Math.random() * .26;
+          const towardX = player.x - enemy.x;
+          const towardY = player.y - enemy.y;
+          const distance = Math.hypot(towardX, towardY) || 1;
+          if (distance < 220) {
+            enemy.x -= towardX / distance * 65;
+            enemy.y -= towardY / distance * 42;
+          } else if (distance > 360) {
+            enemy.x += towardX / distance * 55;
+            enemy.y += towardY / distance * 35;
+          } else {
+            enemy.y += (Math.random() - .5) * 55;
+          }
+          enemy.x += (Math.random() - .5) * 20;
+          enemy.y += (Math.random() - .5) * 16;
+          clampWizard(enemy);
+        }
+        enemy.facing = Math.sign(player.x - enemy.x) || enemy.facing;
+        if (Math.hypot(player.x - enemy.x, player.y - enemy.y) < 510) cast(enemy, player);
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const shot = projectiles[i];
+          shot.x += shot.vx * dt;
+          shot.y += shot.vy * dt;
+          shot.life -= dt;
+          const target = shot.owner === player ? enemy : player;
+          if (Math.hypot(shot.x - target.x, shot.y - (target.y - 7)) < shot.radius + target.radius) {
+            hit(target, shot);
+            projectiles.splice(i, 1);
+          } else if (shot.life <= 0 || shot.x < 10 || shot.x > W - 10 || shot.y < 150 || shot.y > H) {
+            projectiles.splice(i, 1);
+          }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const particle = particles[i];
+          particle.life -= dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          particle.vx *= Math.pow(.08, dt);
+          particle.vy *= Math.pow(.08, dt);
+          if (particle.life <= 0) particles.splice(i, 1);
+        }
+        updateHud();
+      }
+
+      function drawBackground() {
+        const gradient = ctx.createLinearGradient(0, 0, 0, H);
+        gradient.addColorStop(0, "#19182c");
+        gradient.addColorStop(.58, "#282039");
+        gradient.addColorStop(1, "#171927");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, W, H);
+
+        for (const star of stars) {
+          const alpha = .3 + (Math.sin(now * .001 + star.phase) + 1) * .27;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "#e7d8ff";
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        const moonGlow = ctx.createRadialGradient(W / 2, 88, 8, W / 2, 88, 190);
+        moonGlow.addColorStop(0, "rgba(195, 164, 255, .14)");
+        moonGlow.addColorStop(1, "rgba(165, 138, 225, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(W / 2 - 200, -100, 400, 390);
+        ctx.fillStyle = "#d8c8f4";
+        ctx.globalAlpha = .76;
+        ctx.beginPath();
+        ctx.arc(W / 2, 83, 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#19182c";
+        ctx.beginPath();
+        ctx.arc(W / 2 + 11, 76, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tall windows and the distant academy silhouette.
+        ctx.fillStyle = "rgba(13, 14, 27, .7)";
+        ctx.fillRect(0, 130, 960, 167);
+        for (const x of [115, 355, 605, 845]) {
+          ctx.fillStyle = "rgba(126, 101, 172, .12)";
+          ctx.beginPath();
+          ctx.moveTo(x - 58, 282);
+          ctx.lineTo(x - 58, 187);
+          ctx.quadraticCurveTo(x, 105, x + 58, 187);
+          ctx.lineTo(x + 58, 282);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(195, 165, 239, .2)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x, 151);
+          ctx.lineTo(x, 282);
+          ctx.moveTo(x - 56, 211);
+          ctx.lineTo(x + 56, 211);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(10, 11, 20, .8)";
+        ctx.beginPath();
+        ctx.moveTo(0, 289);
+        ctx.lineTo(0, 260); ctx.lineTo(64, 260); ctx.lineTo(64, 230);
+        ctx.lineTo(82, 230); ctx.lineTo(82, 260); ctx.lineTo(157, 260);
+        ctx.lineTo(157, 244); ctx.lineTo(175, 244); ctx.lineTo(175, 260);
+        ctx.lineTo(785, 260); ctx.lineTo(785, 235); ctx.lineTo(801, 235);
+        ctx.lineTo(801, 260); ctx.lineTo(885, 260); ctx.lineTo(885, 228);
+        ctx.lineTo(903, 228); ctx.lineTo(903, 260); ctx.lineTo(960, 260);
+        ctx.lineTo(960, 289); ctx.closePath();
+        ctx.fill();
+
+        const floor = ctx.createLinearGradient(0, 291, 0, H);
+        floor.addColorStop(0, "#312941");
+        floor.addColorStop(1, "#191c2b");
+        ctx.fillStyle = floor;
+        ctx.fillRect(0, 290, W, H - 290);
+        ctx.strokeStyle = "rgba(196, 158, 238, .09)";
+        ctx.lineWidth = 1;
+        for (let y = 321; y < H; y += 38) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        for (let x = -400; x < W + 450; x += 125) {
+          ctx.beginPath(); ctx.moveTo(W / 2 + (x - W / 2) * .28, 290); ctx.lineTo(x, H); ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(220, 180, 251, .3)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 405, 224, 52, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(220, 180, 251, .1)";
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 405, 183, 41, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(206, 164, 255, .035)";
+        ctx.beginPath();
+        ctx.ellipse(W / 2, 405, 223, 51, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(198, 173, 226, .12)";
+        ctx.fillRect(0, 288, W, 2);
+      }
+
+      function drawWizard(wizard) {
+        const x = wizard.x;
+        const y = wizard.y;
+        const bob = Math.sin(now * .006 + (wizard.isEnemy ? 2 : 0)) * 2;
+        const robe = wizard.isEnemy ? "#a84960" : "#634b9c";
+        const trim = wizard.isEnemy ? "#ffc2a1" : "#d4b8ff";
+        const skin = "#f0c4ae";
+        ctx.save();
+        ctx.translate(x, y + bob);
+        if (wizard.isEnemy) ctx.scale(-1, 1);
+        if (wizard.invulnerable > 0 && Math.floor(now / 40) % 2 === 0) ctx.globalAlpha = .55;
+        ctx.fillStyle = "rgba(5, 6, 14, .35)";
+        ctx.beginPath(); ctx.ellipse(0, 16, 23, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Robe, sleeves, hands, face, and a pointy academy hat.
+        ctx.fillStyle = robe;
+        ctx.beginPath();
+        ctx.moveTo(-17, -8); ctx.quadraticCurveTo(-22, 8, -27, 22);
+        ctx.quadraticCurveTo(0, 28, 27, 22); ctx.quadraticCurveTo(21, 7, 17, -8);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = trim; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-24, 19); ctx.quadraticCurveTo(0, 24, 24, 19); ctx.stroke();
+        ctx.fillStyle = robe;
+        ctx.beginPath(); ctx.ellipse(-16, 1, 8, 5, -.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.arc(-19, 3, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -13, 11, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = wizard.isEnemy ? "#694351" : "#453761";
+        ctx.beginPath(); ctx.arc(0, -18, 10, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#221c32";
+        ctx.beginPath(); ctx.arc(4, -13, 1.2, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = robe;
+        ctx.beginPath();
+        ctx.moveTo(-15, -20); ctx.lineTo(15, -20); ctx.lineTo(6, -39);
+        ctx.quadraticCurveTo(1, -48, -1, -40); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = trim;
+        ctx.beginPath(); ctx.ellipse(0, -20, 16, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f0cf8c";
+        ctx.beginPath(); ctx.arc(-1, -26, 2, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = "#9c6c47"; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-17, 1); ctx.lineTo(-29, -16); ctx.stroke();
+        ctx.strokeStyle = wizard.isEnemy ? "#ffaeaf" : "#d5b6ff";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-29, -17); ctx.lineTo(-31, -32); ctx.stroke();
+        const glow = ctx.createRadialGradient(-31, -32, 1, -31, -32, 11);
+        glow.addColorStop(0, wizard.isEnemy ? "rgba(255, 195, 182, .9)" : "rgba(222, 190, 255, .9)");
+        glow.addColorStop(1, "rgba(184, 141, 255, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(-31, -32, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = wizard.isEnemy ? "#ffc3ac" : "#dec1ff";
+        ctx.beginPath(); ctx.arc(-31, -32, 2.3, 0, Math.PI * 2); ctx.fill();
+
+        if (wizard.flash > 0) {
+          ctx.globalAlpha = .45;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.ellipse(0, -5, 21, 35, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        drawBackground();
+        if (player && enemy) {
+          drawWizard(player);
+          drawWizard(enemy);
+        } else {
+          drawWizard(makeWizard(210, 348, false));
+          drawWizard(makeWizard(750, 348, true));
+        }
+        for (const shot of projectiles) {
+          ctx.save();
+          ctx.shadowBlur = 22;
+          ctx.shadowColor = shot.color;
+          ctx.fillStyle = shot.color;
+          ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = .35;
+          ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius * 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        for (const particle of particles) {
+          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          ctx.fillStyle = particle.color;
+          ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function loop(timestamp) {
+        now = timestamp;
+        const dt = Math.min(.035, (timestamp - lastTime) / 1000 || 0);
+        lastTime = timestamp;
+        update(dt);
+        render();
+        animationFrame = requestAnimationFrame(loop);
+      }
+
+      startButton.addEventListener("click", () => {
+        if (state === "paused") {
+          state = "playing";
+          overlay.hidden = true;
+          lastTime = performance.now();
+        } else {
+          startGame();
+        }
+        canvas.focus();
+      });
+      window.addEventListener("keydown", event => {
+        const key = event.key.toLowerCase();
+        if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
+        if (key === "escape" && state === "playing") {
+          state = "paused";
+          overlayTitle.textContent = "Take a breath";
+          overlayCopy.textContent = "The duel is paused. Your rival is being unusually patient.";
+          startButton.textContent = "Resume duel";
+          overlay.hidden = false;
+          return;
+        }
+        if (key === "escape" && state === "paused") {
+          state = "playing";
+          overlay.hidden = true;
+          lastTime = performance.now();
+          return;
+        }
+        keys.add(key);
+        if (key === " " && state === "playing") cast(player, enemy);
+      });
+      window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+      window.addEventListener("blur", () => keys.clear());
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && state === "playing") {
+          state = "paused";
+          overlayTitle.textContent = "Take a breath";
+          overlayCopy.textContent = "The duel is paused while you are away.";
+          startButton.textContent = "Resume duel";
+          overlay.hidden = false;
+          keys.clear();
+        }
+      });
+
+      lastTime = performance.now();
+      animationFrame = requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
