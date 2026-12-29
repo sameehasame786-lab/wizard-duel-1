@@ -305,10 +305,10 @@
       </div>
     </section>
     <div class="element-select" role="group" aria-label="Choose your magic element">
-      <button class="element-button" type="button" data-element="fire" aria-pressed="true"><kbd>1</kbd> Fire</button>
-      <button class="element-button" type="button" data-element="frost" aria-pressed="false"><kbd>2</kbd> Frost</button>
-      <button class="element-button" type="button" data-element="nature" aria-pressed="false"><kbd>3</kbd> Nature</button>
-      <button class="element-button" type="button" data-element="storm" aria-pressed="false"><kbd>4</kbd> Storm</button>
+      <button class="element-button" type="button" data-element="fire" aria-label="Fire: high damage" title="Fire deals the most damage." aria-pressed="true"><kbd>1</kbd> Fire</button>
+      <button class="element-button" type="button" data-element="frost" aria-label="Frost: slows rivals" title="Frost spells slow your rival on hit." aria-pressed="false"><kbd>2</kbd> Frost</button>
+      <button class="element-button" type="button" data-element="nature" aria-label="Nature: restores health" title="Nature spells restore some of your health on hit." aria-pressed="false"><kbd>3</kbd> Nature</button>
+      <button class="element-button" type="button" data-element="storm" aria-label="Storm: fast and forceful" title="Storm spells fly faster and knock rivals back farther." aria-pressed="false"><kbd>4</kbd> Storm</button>
     </div>
     <nav class="controls" aria-label="Game controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
@@ -342,14 +342,22 @@
         phase: i * .73
       }));
       const enemyRoster = [
-        { name: "Ember Witch", style: "ember", robe: "#a34457", mantle: "#592c49", trim: "#ffc27d", skin: "#efbaa5", hair: "#482b3d", magic: "#ff985b" },
-        { name: "Frost Seer", style: "frost", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
-        { name: "Moss Keeper", style: "grove", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
-        { name: "Storm Scholar", style: "storm", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" }
+        { name: "Ember Witch", style: "ember", element: "fire", robe: "#a34457", mantle: "#592c49", trim: "#ffc27d", skin: "#efbaa5", hair: "#482b3d", magic: "#ff985b" },
+        { name: "Frost Seer", style: "frost", element: "frost", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
+        { name: "Moss Keeper", style: "grove", element: "nature", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
+        { name: "Storm Scholar", style: "storm", element: "storm", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" }
       ];
+      const elementTypes = {
+        fire: { name: "Fire", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, speed: 390, radius: 7, cooldown: .38 },
+        frost: { name: "Frost", color: "#79e5ff", light: "#e1fbff", glow: "rgba(121, 229, 255, .9)", damage: 16, speed: 360, radius: 8, cooldown: .4, slow: 1.15 },
+        nature: { name: "Nature", color: "#83dc73", light: "#e5ffb3", glow: "rgba(131, 220, 115, .9)", damage: 16, speed: 345, radius: 8, cooldown: .42, healing: 7 },
+        storm: { name: "Storm", color: "#b99aff", light: "#f0e2ff", glow: "rgba(185, 154, 255, .92)", damage: 18, speed: 550, radius: 6, cooldown: .32, knockback: 1.8 }
+      };
       let state = "title";
       let player;
       let enemy;
+      let selectedElement = "fire";
+      const elementButtons = Array.from(document.querySelectorAll(".element-button"));
       let projectiles = [];
       let particles = [];
       let clock = 60;
@@ -363,9 +371,21 @@
         return {
           x, y, hp: 100, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
           appearance: isEnemy ? appearance || enemyRoster[0] : null,
+          element: isEnemy ? (appearance || enemyRoster[0]).element : selectedElement,
+          slowTimer: 0,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
         };
+      }
+
+      function selectElement(element) {
+        if (!elementTypes[element]) return;
+        selectedElement = element;
+        if (player) player.element = element;
+        for (const button of elementButtons) {
+          const selected = button.dataset.element === element;
+          button.setAttribute("aria-pressed", String(selected));
+        }
       }
 
       function startGame() {
@@ -374,6 +394,7 @@
         nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
         enemy = makeWizard(750, 348, true, appearance);
         enemyNameNode.textContent = appearance.name;
+        player.element = selectedElement;
         projectiles = [];
         particles = [];
         clock = 60;
@@ -420,44 +441,54 @@
 
       function cast(wizard, target) {
         if (wizard.castCooldown > 0 || state !== "playing") return;
+        const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
+        const spell = elementTypes[element];
         const dx = target.x - wizard.x;
         const dy = target.y - wizard.y;
         const distance = Math.hypot(dx, dy) || 1;
-        const speed = 390;
         wizard.facing = Math.sign(dx) || wizard.facing;
-        wizard.castCooldown = wizard.isEnemy ? .82 + Math.random() * .35 : .32;
+        wizard.castCooldown = wizard.isEnemy ? .82 + Math.random() * .35 : spell.cooldown;
         projectiles.push({
           x: wizard.x + dx / distance * 23,
           y: wizard.y - 7 + dy / distance * 18,
-          vx: dx / distance * speed,
-          vy: dy / distance * speed,
+          vx: dx / distance * spell.speed,
+          vy: dy / distance * spell.speed,
           life: 2.2,
           owner: wizard,
-          color: wizard.isEnemy ? "#ff9b9e" : "#c5a0ff",
-          radius: 7
+          element,
+          damage: spell.damage,
+          color: spell.color,
+          light: spell.light,
+          radius: spell.radius
         });
-        spawnBurst(wizard.x + wizard.facing * 19, wizard.y - 10, wizard.isEnemy ? "#ffaaaa" : "#d9bdff", 4);
+        spawnBurst(wizard.x + wizard.facing * 19, wizard.y - 10, spell.color, 4);
       }
 
       function dash(wizard, dx, dy) {
         if (wizard.dashCooldown > 0 || wizard.dashTime > 0 || (!dx && !dy)) return;
         const length = Math.hypot(dx, dy);
-        wizard.vx = dx / length * 620;
-        wizard.vy = dy / length * 620;
+        const speed = wizard.slowTimer > 0 ? 350 : 620;
+        wizard.vx = dx / length * speed;
+        wizard.vy = dy / length * speed;
         wizard.dashTime = .14;
         wizard.dashCooldown = 1.15;
         wizard.invulnerable = .2;
-        spawnBurst(wizard.x, wizard.y, wizard.isEnemy ? "#ff9b9e" : "#c5a0ff", 10);
+        const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
+        spawnBurst(wizard.x, wizard.y, elementTypes[element].color, 10);
       }
 
       function hit(target, projectile) {
         if (target.invulnerable > 0) return;
-        target.hp = Math.max(0, target.hp - 20);
+        const spell = elementTypes[projectile.element];
+        target.hp = Math.max(0, target.hp - projectile.damage);
+        if (spell.slow) target.slowTimer = Math.max(target.slowTimer, spell.slow);
+        if (spell.healing) projectile.owner.hp = Math.min(100, projectile.owner.hp + spell.healing);
         target.flash = .18;
         target.invulnerable = .32;
         const knock = Math.hypot(projectile.vx, projectile.vy) || 1;
-        target.x += projectile.vx / knock * 13;
-        target.y += projectile.vy / knock * 8;
+        const force = spell.knockback || 1;
+        target.x += projectile.vx / knock * 13 * force;
+        target.y += projectile.vy / knock * 8 * force;
         spawnBurst(target.x, target.y - 7, projectile.color, 13);
         if (target.hp <= 0) endGame(target === enemy ? "player" : "enemy");
       }
@@ -478,6 +509,7 @@
           wizard.dashCooldown -= dt;
           wizard.invulnerable -= dt;
           wizard.flash -= dt;
+          wizard.slowTimer = Math.max(0, wizard.slowTimer - dt);
         }
 
         let dx = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
@@ -490,8 +522,9 @@
         } else {
           const length = Math.hypot(dx, dy);
           if (length) { dx /= length; dy /= length; }
-          player.x += dx * 205 * dt;
-          player.y += dy * 205 * dt;
+          const speed = player.slowTimer > 0 ? 105 : 205;
+          player.x += dx * speed * dt;
+          player.y += dy * speed * dt;
           if (dx) player.facing = Math.sign(dx);
           player.walk += (length ? dt * 13 : 0);
         }
@@ -501,20 +534,21 @@
         enemyThink -= dt;
         if (enemyThink <= 0) {
           enemyThink = .34 + Math.random() * .26;
+          const pace = enemy.slowTimer > 0 ? .48 : 1;
           const towardX = player.x - enemy.x;
           const towardY = player.y - enemy.y;
           const distance = Math.hypot(towardX, towardY) || 1;
           if (distance < 220) {
-            enemy.x -= towardX / distance * 65;
-            enemy.y -= towardY / distance * 42;
+            enemy.x -= towardX / distance * 65 * pace;
+            enemy.y -= towardY / distance * 42 * pace;
           } else if (distance > 360) {
-            enemy.x += towardX / distance * 55;
-            enemy.y += towardY / distance * 35;
+            enemy.x += towardX / distance * 55 * pace;
+            enemy.y += towardY / distance * 35 * pace;
           } else {
-            enemy.y += (Math.random() - .5) * 55;
+            enemy.y += (Math.random() - .5) * 55 * pace;
           }
-          enemy.x += (Math.random() - .5) * 20;
-          enemy.y += (Math.random() - .5) * 16;
+          enemy.x += (Math.random() - .5) * 20 * pace;
+          enemy.y += (Math.random() - .5) * 16 * pace;
           clampWizard(enemy);
         }
         enemy.facing = Math.sign(player.x - enemy.x) || enemy.facing;
@@ -872,6 +906,7 @@
       function drawPlayerWizard(wizard) {
         const bob = Math.sin(now * .006) * 2;
         const trim = "#f2cd88";
+        const magic = elementTypes[wizard.element] || elementTypes.fire;
         ctx.save();
         ctx.translate(wizard.x, wizard.y + bob);
         if (wizard.facing < 0) ctx.scale(-1, 1);
@@ -978,15 +1013,15 @@
         ctx.beginPath(); ctx.moveTo(25, -13); ctx.lineTo(31, -29); ctx.stroke();
         ctx.fillStyle = "#604b8a";
         ctx.beginPath(); ctx.arc(31, -29, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#d7b4ff";
+        ctx.strokeStyle = magic.color;
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(31, -29, 7 + Math.sin(now * .006) * .8, now * .001, now * .001 + Math.PI * 1.55); ctx.stroke();
         const wandGlow = ctx.createRadialGradient(31, -29, 1, 31, -29, 15);
-        wandGlow.addColorStop(0, "rgba(237, 215, 255, .88)");
+        wandGlow.addColorStop(0, magic.glow);
         wandGlow.addColorStop(1, "rgba(184, 141, 255, 0)");
         ctx.fillStyle = wandGlow;
         ctx.beginPath(); ctx.arc(31, -29, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#f4dcff";
+        ctx.fillStyle = magic.light;
         ctx.beginPath(); ctx.arc(31, -29, 2.5, 0, Math.PI * 2); ctx.fill();
 
         if (wizard.flash > 0) {
@@ -1145,6 +1180,58 @@
         ctx.restore();
       }
 
+      function drawProjectile(shot) {
+        ctx.save();
+        ctx.translate(shot.x, shot.y);
+        ctx.rotate(Math.atan2(shot.vy, shot.vx));
+        ctx.shadowColor = shot.color;
+        ctx.shadowBlur = 18;
+
+        if (shot.element === "fire") {
+          ctx.fillStyle = shot.color;
+          ctx.beginPath();
+          ctx.moveTo(-shot.radius * 2.8, 0);
+          ctx.quadraticCurveTo(-shot.radius, -shot.radius * 1.15, shot.radius * .7, -shot.radius * .6);
+          ctx.quadraticCurveTo(shot.radius * 1.4, 0, shot.radius * .7, shot.radius * .6);
+          ctx.quadraticCurveTo(-shot.radius, shot.radius * 1.15, -shot.radius * 2.8, 0);
+          ctx.fill();
+          ctx.fillStyle = shot.light;
+          ctx.beginPath(); ctx.arc(shot.radius * .35, 0, shot.radius * .52, 0, Math.PI * 2); ctx.fill();
+        } else if (shot.element === "frost") {
+          ctx.fillStyle = shot.color;
+          ctx.beginPath();
+          ctx.moveTo(shot.radius * 1.6, 0); ctx.lineTo(0, -shot.radius);
+          ctx.lineTo(-shot.radius * 1.15, -shot.radius * .48); ctx.lineTo(-shot.radius * .7, 0);
+          ctx.lineTo(-shot.radius * 1.15, shot.radius * .48); ctx.lineTo(0, shot.radius);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = shot.light;
+          ctx.beginPath(); ctx.moveTo(shot.radius, 0); ctx.lineTo(0, -shot.radius * .43); ctx.lineTo(0, shot.radius * .43); ctx.closePath(); ctx.fill();
+        } else if (shot.element === "nature") {
+          ctx.fillStyle = shot.color;
+          ctx.beginPath();
+          ctx.moveTo(-shot.radius * 1.5, 0);
+          ctx.quadraticCurveTo(-shot.radius * .6, -shot.radius * 1.25, shot.radius * 1.6, -shot.radius * .1);
+          ctx.quadraticCurveTo(shot.radius * .45, shot.radius * 1.12, -shot.radius * 1.5, 0);
+          ctx.fill();
+          ctx.strokeStyle = shot.light;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-shot.radius, 0); ctx.quadraticCurveTo(0, 0, shot.radius * 1.3, -shot.radius * .08); ctx.stroke();
+        } else {
+          ctx.fillStyle = shot.color;
+          ctx.beginPath();
+          ctx.moveTo(shot.radius * 1.7, -shot.radius * .6);
+          ctx.lineTo(shot.radius * .3, -shot.radius * .25);
+          ctx.lineTo(shot.radius * .8, shot.radius * .9);
+          ctx.lineTo(-shot.radius * 1.6, shot.radius * .1);
+          ctx.lineTo(-shot.radius * .2, -shot.radius * .1);
+          ctx.lineTo(-shot.radius * .75, -shot.radius);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = shot.light;
+          ctx.beginPath(); ctx.arc(0, 0, shot.radius * .3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
       function render() {
         drawBackground();
         if (player && enemy) {
@@ -1155,14 +1242,7 @@
           drawWizard(makeWizard(750, 348, true));
         }
         for (const shot of projectiles) {
-          ctx.save();
-          ctx.shadowBlur = 22;
-          ctx.shadowColor = shot.color;
-          ctx.fillStyle = shot.color;
-          ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = .35;
-          ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.radius * 1.8, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
+          drawProjectile(shot);
         }
         for (const particle of particles) {
           ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
@@ -1181,6 +1261,10 @@
         animationFrame = requestAnimationFrame(loop);
       }
 
+      for (const button of elementButtons) {
+        button.addEventListener("click", () => selectElement(button.dataset.element));
+      }
+
       startButton.addEventListener("click", () => {
         if (state === "paused") {
           state = "playing";
@@ -1194,6 +1278,11 @@
       window.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
+        const elementIndex = ["1", "2", "3", "4"].indexOf(key);
+        if (elementIndex !== -1) {
+          selectElement(["fire", "frost", "nature", "storm"][elementIndex]);
+          return;
+        }
         if (key === "escape" && state === "playing") {
           state = "paused";
           overlayTitle.textContent = "Take a breath";
