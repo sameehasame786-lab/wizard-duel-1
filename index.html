@@ -330,7 +330,6 @@
       .weakness-label { margin-top: 3px; font-size: 7px; }
       .energy-track { height: 4px; }
       .resource-label { font-size: 7px; }
-      .weakness-label { margin-top: 3px; font-size: 7px; }
       .round-clock { font-size: 17px; }
       .card { padding: 20px 17px; }
       .card-copy { margin: 8px auto 13px; font-size: 11px; }
@@ -517,6 +516,12 @@
         }
       }
 
+      function showCastFeedback(wizard, message) {
+        if (wizard.isEnemy) return;
+        wizard.castFeedback = message;
+        wizard.castFeedbackTimer = 1.35;
+      }
+
       function startGame() {
         const appearance = enemyRoster[nextEnemyIndex];
         nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
@@ -565,7 +570,10 @@
         playerEnergyText.textContent = `${Math.ceil(player.energy)} / ${maxEnergy}`;
         enemyEnergyText.textContent = `${Math.ceil(enemy.energy)} / ${maxEnergy}`;
         clockNode.textContent = Math.ceil(clock);
-        specialSpellStatus.textContent = player.specialCooldown > 0 ? `${player.specialCooldown.toFixed(1)}s` : "Ready";
+        const selectedSpell = elementTypes[selectedElement];
+        specialSpellStatus.textContent = player.specialCooldown > 0
+          ? `${player.specialCooldown.toFixed(1)}s`
+          : player.energy < selectedSpell.specialEnergyCost ? "Need energy" : "Ready";
         castFeedbackNode.textContent = player.castFeedbackTimer > 0 ? player.castFeedback : "";
         castFeedbackNode.hidden = player.castFeedbackTimer <= 0;
       }
@@ -591,6 +599,11 @@
         if (wizard.castCooldown > 0 || state !== "playing") return;
         const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
         const spell = elementTypes[element];
+        if (wizard.energy < spell.energyCost) {
+          showCastFeedback(wizard, "Not enough energy");
+          return;
+        }
+        wizard.energy -= spell.energyCost;
         const dx = target.x - wizard.x;
         const dy = target.y - wizard.y;
         const distance = Math.hypot(dx, dy) || 1;
@@ -599,9 +612,13 @@
         projectiles.push({
           x: wizard.x + dx / distance * 23,
           y: wizard.y - 7 + dy / distance * 18,
+          prevX: wizard.x + dx / distance * 23,
+          prevY: wizard.y - 7 + dy / distance * 18,
           vx: dx / distance * spell.speed,
           vy: dy / distance * spell.speed,
           life: 2.2,
+          trail: [],
+          phase: Math.random() * Math.PI * 2,
           owner: wizard,
           element,
           damage: spell.damage,
@@ -616,6 +633,11 @@
         const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
         const spell = elementTypes[element];
         if (state !== "playing" || !spell.specialName || wizard.specialCooldown > 0) return;
+        if (wizard.energy < spell.specialEnergyCost) {
+          showCastFeedback(wizard, "Not enough energy");
+          return;
+        }
+        wizard.energy -= spell.specialEnergyCost;
         wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? .8 : 0);
         specialEffects.push({
           x: wizard.x, y: wizard.y, radius: 12,
@@ -655,6 +677,10 @@
         const exploitsWeakness = target.isEnemy && target.appearance.weakness === projectile.element;
         const damage = projectile.damage * (exploitsWeakness ? weaknessMultiplier : 1);
         target.hp = Math.max(0, target.hp - damage);
+        if (target === enemy) {
+          awardScore(Math.round(damage));
+          if (exploitsWeakness) awardScore(15);
+        }
         const slow = projectile.slow || spell.slow;
         if (slow) target.slowTimer = Math.max(target.slowTimer, slow);
         if (spell.healing) projectile.owner.hp = Math.min(100, projectile.owner.hp + spell.healing);
@@ -687,12 +713,16 @@
           endGame(player.hp === enemy.hp ? "draw" : player.hp > enemy.hp ? "player" : "enemy");
         }
         for (const wizard of [player, enemy]) {
+          wizard.prevX = wizard.x;
+          wizard.prevY = wizard.y;
+          wizard.energy = Math.min(maxEnergy, wizard.energy + energyRegenPerSecond * dt);
           wizard.castCooldown -= dt;
           wizard.dashCooldown -= dt;
           wizard.invulnerable -= dt;
           wizard.flash -= dt;
           wizard.slowTimer = Math.max(0, wizard.slowTimer - dt);
           wizard.specialCooldown = Math.max(0, wizard.specialCooldown - dt);
+          wizard.castFeedbackTimer = Math.max(0, wizard.castFeedbackTimer - dt);
           if (wizard.burnTimer > 0) {
             wizard.burnTimer = Math.max(0, wizard.burnTimer - dt);
             wizard.burnTick -= dt;
@@ -752,11 +782,28 @@
 
         for (let i = projectiles.length - 1; i >= 0; i--) {
           const shot = projectiles[i];
+          shot.trail.unshift({ x: shot.x, y: shot.y });
+          if (shot.trail.length > 8) shot.trail.pop();
+          shot.prevX = shot.x;
+          shot.prevY = shot.y;
           shot.x += shot.vx * dt;
           shot.y += shot.vy * dt;
           shot.life -= dt;
           const target = shot.owner === player ? enemy : player;
-          if (Math.hypot(shot.x - target.x, shot.y - (target.y - 7)) < shot.radius + target.radius) {
+          const startX = shot.prevX - target.prevX;
+          const startY = shot.prevY - (target.prevY - 7);
+          const endX = shot.x - target.x;
+          const endY = shot.y - (target.y - 7);
+          const segmentX = endX - startX;
+          const segmentY = endY - startY;
+          const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+          const closestT = segmentLengthSquared
+            ? Math.max(0, Math.min(1, -(startX * segmentX + startY * segmentY) / segmentLengthSquared))
+            : 0;
+          const closestX = startX + segmentX * closestT;
+          const closestY = startY + segmentY * closestT;
+          const collisionRadius = shot.radius + target.radius;
+          if (closestX * closestX + closestY * closestY <= collisionRadius * collisionRadius) {
             hit(target, shot);
             projectiles.splice(i, 1);
           } else if (shot.life <= 0 || shot.x < 10 || shot.x > W - 10 || shot.y < 150 || shot.y > H) {
@@ -1436,10 +1483,39 @@
 
       function drawProjectile(shot) {
         ctx.save();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = shot.color;
+        ctx.lineWidth = shot.radius * 1.15;
+        ctx.globalAlpha = .25;
+        ctx.shadowColor = shot.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(shot.x, shot.y);
+        for (const point of shot.trail) ctx.lineTo(point.x, point.y);
+        ctx.stroke();
+        for (let i = 0; i < shot.trail.length; i++) {
+          const point = shot.trail[i];
+          ctx.globalAlpha = .28 * (1 - i / shot.trail.length);
+          ctx.fillStyle = shot.color;
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, Math.max(1, shot.radius * (.7 - i * .06)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
         ctx.translate(shot.x, shot.y);
         ctx.rotate(Math.atan2(shot.vy, shot.vx));
         ctx.shadowColor = shot.color;
         ctx.shadowBlur = 18;
+        ctx.globalAlpha = .2 + .1 * Math.sin(now * .012 + shot.phase);
+        ctx.strokeStyle = shot.light;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, shot.radius * (1.5 + .12 * Math.sin(now * .012 + shot.phase)), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
 
         if (shot.element === "fire") {
           ctx.fillStyle = shot.color;
