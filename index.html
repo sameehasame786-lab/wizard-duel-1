@@ -417,10 +417,20 @@
       const clockNode = document.getElementById("clock");
       const playerBar = document.getElementById("playerHealth");
       const enemyBar = document.getElementById("enemyHealth");
+      const playerEnergyBar = document.getElementById("playerEnergy");
+      const enemyEnergyBar = document.getElementById("enemyEnergy");
       const playerHpText = document.getElementById("playerHpText");
       const enemyHpText = document.getElementById("enemyHpText");
+      const playerEnergyText = document.getElementById("playerEnergyText");
+      const enemyEnergyText = document.getElementById("enemyEnergyText");
       const enemyNameNode = document.getElementById("enemyName");
       const enemyWeaknessNode = document.getElementById("enemyWeakness");
+      const counterSpellNameNode = document.getElementById("counterSpellName");
+      const scoreNode = document.getElementById("scoreValue");
+      const selectedSpellNameNode = document.getElementById("selectedSpellName");
+      const spellEnergyCostNode = document.getElementById("spellEnergyCost");
+      const specialEnergyCostNode = document.getElementById("specialEnergyCost");
+      const castFeedbackNode = document.getElementById("castFeedback");
       const specialSpellControl = document.getElementById("specialSpellControl");
       const specialSpellName = document.getElementById("specialSpellName");
       const specialSpellStatus = document.getElementById("specialSpellStatus");
@@ -443,14 +453,16 @@
         { name: "Gale Dancer", style: "wind", element: "wind", weakness: "frost", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
       ];
       const elementTypes = {
-        fire: { name: "Fire", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
-        frost: { name: "Frost", color: "#79e5ff", light: "#e1fbff", glow: "rgba(121, 229, 255, .9)", damage: 16, speed: 360, radius: 8, cooldown: .4, slow: 1.15 },
-        nature: { name: "Nature", color: "#83dc73", light: "#e5ffb3", glow: "rgba(131, 220, 115, .9)", damage: 16, speed: 345, radius: 8, cooldown: .42, healing: 7 },
-        storm: { name: "Storm", color: "#b99aff", light: "#f0e2ff", glow: "rgba(185, 154, 255, .92)", damage: 18, speed: 550, radius: 6, cooldown: .32, knockback: 1.8 },
-        water: { name: "Water", color: "#52cce2", light: "#d7fbff", glow: "rgba(82, 204, 226, .9)", damage: 18, speed: 410, radius: 8, cooldown: .37, knockback: 1.35, slow: .35, specialName: "Tidal Wave", specialCooldown: 5.2, specialRange: 190, specialDamage: 16, specialKnockback: 2.5 },
-        earth: { name: "Earth", color: "#c7965d", light: "#f4d8a5", glow: "rgba(199, 150, 93, .9)", damage: 21, speed: 325, radius: 10, cooldown: .48, knockback: 1.55, slow: .45, specialName: "Earthshaker", specialCooldown: 5.6, specialRange: 165, specialDamage: 18, specialKnockback: 2.2, specialSlow: 1.35 },
-        wind: { name: "Wind", color: "#8ed9bb", light: "#e4fff3", glow: "rgba(142, 217, 187, .9)", damage: 15, speed: 650, radius: 6, cooldown: .29, knockback: 1.25, specialName: "Cyclone", specialCooldown: 5, specialRange: 205, specialDamage: 14, specialKnockback: 2.3 }
+        fire: { name: "Fire", spellName: "Fireball", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, energyCost: 11, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialEnergyCost: 32, specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
+        frost: { name: "Frost", spellName: "Ice Shard", color: "#79e5ff", light: "#e1fbff", glow: "rgba(121, 229, 255, .9)", damage: 16, energyCost: 8, speed: 360, radius: 8, cooldown: .4, slow: 1.15 },
+        nature: { name: "Nature", spellName: "Thorn Bolt", color: "#83dc73", light: "#e5ffb3", glow: "rgba(131, 220, 115, .9)", damage: 16, energyCost: 8, speed: 345, radius: 8, cooldown: .42, healing: 7 },
+        storm: { name: "Storm", spellName: "Lightning Bolt", color: "#b99aff", light: "#f0e2ff", glow: "rgba(185, 154, 255, .92)", damage: 18, energyCost: 9, speed: 550, radius: 6, cooldown: .32, knockback: 1.8 },
+        water: { name: "Water", spellName: "Water Bolt", color: "#52cce2", light: "#d7fbff", glow: "rgba(82, 204, 226, .9)", damage: 18, energyCost: 9, speed: 410, radius: 8, cooldown: .37, knockback: 1.35, slow: .35, specialName: "Tidal Wave", specialEnergyCost: 32, specialCooldown: 5.2, specialRange: 190, specialDamage: 16, specialKnockback: 2.5 },
+        earth: { name: "Earth", spellName: "Stone Shard", color: "#c7965d", light: "#f4d8a5", glow: "rgba(199, 150, 93, .9)", damage: 21, energyCost: 12, speed: 325, radius: 10, cooldown: .48, knockback: 1.55, slow: .45, specialName: "Earthshaker", specialEnergyCost: 34, specialCooldown: 5.6, specialRange: 165, specialDamage: 18, specialKnockback: 2.2, specialSlow: 1.35 },
+        wind: { name: "Wind", spellName: "Gale Blade", color: "#8ed9bb", light: "#e4fff3", glow: "rgba(142, 217, 187, .9)", damage: 15, energyCost: 7, speed: 650, radius: 6, cooldown: .29, knockback: 1.25, specialName: "Cyclone", specialEnergyCost: 30, specialCooldown: 5, specialRange: 205, specialDamage: 14, specialKnockback: 2.3 }
       };
+      const maxEnergy = 100;
+      const energyRegenPerSecond = 14;
       const weaknessMultiplier = 1.5;
       let state = "title";
       let player;
@@ -461,6 +473,7 @@
       let particles = [];
       let specialEffects = [];
       let clock = 60;
+      let score = 0;
       let lastTime = 0;
       let now = 0;
       let enemyThink = 0;
