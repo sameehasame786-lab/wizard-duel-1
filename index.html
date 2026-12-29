@@ -229,6 +229,8 @@
     .element-button[data-element="nature"] { --element-color: #a9e88b; --element-glow: rgba(112, 218, 112, .16); }
     .element-button[data-element="storm"] { --element-color: #d0b4ff; --element-glow: rgba(168, 126, 255, .18); }
     .element-button[data-element="water"] { --element-color: #83e6f4; --element-glow: rgba(83, 205, 235, .17); }
+    .element-button[data-element="earth"] { --element-color: #e4bd83; --element-glow: rgba(197, 149, 91, .18); }
+    .element-button[data-element="wind"] { --element-color: #b6f3dd; --element-glow: rgba(126, 218, 183, .16); }
     .element-button[aria-pressed="true"] {
       border-color: var(--element-color);
       color: var(--element-color);
@@ -301,7 +303,7 @@
         <div class="card">
           <p class="card-kicker">Aethermoor · Starfall Academy</p>
           <h2 id="overlayTitle">Ready your wand</h2>
-          <p class="card-copy" id="overlayCopy">Fireballs burn, water spells push back, and each element has its own magic. Press Q for an elemental special.</p>
+          <p class="card-copy" id="overlayCopy">Choose from seven elements: Earth roots rivals, Wind moves swiftly, and every school has a special spell.</p>
           <button class="start-button" id="startButton" type="button">Enter the arena</button>
           <p class="key-hint">Best of luck, apprentice. The portraits are watching.</p>
         </div>
@@ -313,6 +315,8 @@
       <button class="element-button" type="button" data-element="nature" aria-label="Nature: restores health" title="Nature spells restore some of your health on hit." aria-pressed="false"><kbd>3</kbd> Nature</button>
       <button class="element-button" type="button" data-element="storm" aria-label="Storm: fast and forceful" title="Storm spells fly faster and knock rivals back farther." aria-pressed="false"><kbd>4</kbd> Storm</button>
       <button class="element-button" type="button" data-element="water" aria-label="Water: pushes rivals and extinguishes burns" title="Water bolts push rivals back and extinguish burning. Q calls a Tidal Wave." aria-pressed="false"><kbd>5</kbd> Water</button>
+      <button class="element-button" type="button" data-element="earth" aria-label="Earth: heavy stone magic" title="Stone shards hit hard. Q unleashes an Earthshaker that roots rivals." aria-pressed="false"><kbd>6</kbd> Earth</button>
+      <button class="element-button" type="button" data-element="wind" aria-label="Wind: swift air magic" title="Gale bolts fly swiftly. Q calls a Cyclone that sweeps rivals away." aria-pressed="false"><kbd>7</kbd> Wind</button>
     </div>
     <nav class="controls" aria-label="Game controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
@@ -354,14 +358,18 @@
         { name: "Frost Seer", style: "frost", element: "frost", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
         { name: "Moss Keeper", style: "grove", element: "nature", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
         { name: "Storm Scholar", style: "storm", element: "storm", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" },
-        { name: "Water Oracle", style: "water", element: "water", robe: "#317b91", mantle: "#234c62", trim: "#a0f1ee", skin: "#e9c2ad", hair: "#253d57", magic: "#64d9e8" }
+        { name: "Water Oracle", style: "water", element: "water", robe: "#317b91", mantle: "#234c62", trim: "#a0f1ee", skin: "#e9c2ad", hair: "#253d57", magic: "#64d9e8" },
+        { name: "Earth Warden", style: "earth", element: "earth", robe: "#806044", mantle: "#493c33", trim: "#e4bd83", skin: "#dfb894", hair: "#3d3027", magic: "#d8aa68" },
+        { name: "Gale Dancer", style: "wind", element: "wind", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
       ];
       const elementTypes = {
         fire: { name: "Fire", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
         frost: { name: "Frost", color: "#79e5ff", light: "#e1fbff", glow: "rgba(121, 229, 255, .9)", damage: 16, speed: 360, radius: 8, cooldown: .4, slow: 1.15 },
         nature: { name: "Nature", color: "#83dc73", light: "#e5ffb3", glow: "rgba(131, 220, 115, .9)", damage: 16, speed: 345, radius: 8, cooldown: .42, healing: 7 },
         storm: { name: "Storm", color: "#b99aff", light: "#f0e2ff", glow: "rgba(185, 154, 255, .92)", damage: 18, speed: 550, radius: 6, cooldown: .32, knockback: 1.8 },
-        water: { name: "Water", color: "#52cce2", light: "#d7fbff", glow: "rgba(82, 204, 226, .9)", damage: 18, speed: 410, radius: 8, cooldown: .37, knockback: 1.35, slow: .35, specialName: "Tidal Wave", specialCooldown: 5.2, specialRange: 190, specialDamage: 16, specialKnockback: 2.5 }
+        water: { name: "Water", color: "#52cce2", light: "#d7fbff", glow: "rgba(82, 204, 226, .9)", damage: 18, speed: 410, radius: 8, cooldown: .37, knockback: 1.35, slow: .35, specialName: "Tidal Wave", specialCooldown: 5.2, specialRange: 190, specialDamage: 16, specialKnockback: 2.5 },
+        earth: { name: "Earth", color: "#c7965d", light: "#f4d8a5", glow: "rgba(199, 150, 93, .9)", damage: 21, speed: 325, radius: 10, cooldown: .48, knockback: 1.55, slow: .45, specialName: "Earthshaker", specialCooldown: 5.6, specialRange: 165, specialDamage: 18, specialKnockback: 2.2, specialSlow: 1.35 },
+        wind: { name: "Wind", color: "#8ed9bb", light: "#e4fff3", glow: "rgba(142, 217, 187, .9)", damage: 15, speed: 650, radius: 6, cooldown: .29, knockback: 1.25, specialName: "Cyclone", specialCooldown: 5, specialRange: 205, specialDamage: 14, specialKnockback: 2.3 }
       };
       let state = "title";
       let player;
@@ -499,6 +507,7 @@
           hit(target, {
             owner: wizard, element, damage: spell.specialDamage,
             color: spell.color, knockback: spell.specialKnockback || 1,
+            slow: spell.specialSlow,
             vx: dx || wizard.facing, vy: dy || 0
           });
         }
@@ -521,7 +530,8 @@
         if (target.invulnerable > 0) return;
         const spell = elementTypes[projectile.element];
         target.hp = Math.max(0, target.hp - projectile.damage);
-        if (spell.slow) target.slowTimer = Math.max(target.slowTimer, spell.slow);
+        const slow = projectile.slow || spell.slow;
+        if (slow) target.slowTimer = Math.max(target.slowTimer, slow);
         if (spell.healing) projectile.owner.hp = Math.min(100, projectile.owner.hp + spell.healing);
         if (projectile.element === "fire") {
           target.burnTimer = Math.max(target.burnTimer, 1.8);
@@ -1393,9 +1403,9 @@
       window.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
-        const elementIndex = ["1", "2", "3", "4", "5"].indexOf(key);
+        const elementIndex = ["1", "2", "3", "4", "5", "6", "7"].indexOf(key);
         if (elementIndex !== -1) {
-          selectElement(["fire", "frost", "nature", "storm", "water"][elementIndex]);
+          selectElement(["fire", "frost", "nature", "storm", "water", "earth", "wind"][elementIndex]);
           return;
         }
         if (key === "escape" && state === "playing") {
