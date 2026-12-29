@@ -300,14 +300,14 @@
         <div class="card">
           <p class="card-kicker">Aethermoor · Starfall Academy</p>
           <h2 id="overlayTitle">Ready your wand</h2>
-          <p class="card-copy" id="overlayCopy">Choose an element, outwit your rival, and be the last wizard standing.</p>
+          <p class="card-copy" id="overlayCopy">Fireballs leave rivals burning. Choose your element, and press Q for a close-range Flame Nova.</p>
           <button class="start-button" id="startButton" type="button">Enter the arena</button>
           <p class="key-hint">Best of luck, apprentice. The portraits are watching.</p>
         </div>
       </div>
     </section>
     <div class="element-select" role="group" aria-label="Choose your magic element">
-      <button class="element-button" type="button" data-element="fire" aria-label="Fire: high damage" title="Fire deals the most damage." aria-pressed="true"><kbd>1</kbd> Fire</button>
+      <button class="element-button" type="button" data-element="fire" aria-label="Fire: burns targets" title="Fireballs deal heavy damage and leave targets burning." aria-pressed="true"><kbd>1</kbd> Fire</button>
       <button class="element-button" type="button" data-element="frost" aria-label="Frost: slows rivals" title="Frost spells slow your rival on hit." aria-pressed="false"><kbd>2</kbd> Frost</button>
       <button class="element-button" type="button" data-element="nature" aria-label="Nature: restores health" title="Nature spells restore some of your health on hit." aria-pressed="false"><kbd>3</kbd> Nature</button>
       <button class="element-button" type="button" data-element="storm" aria-label="Storm: fast and forceful" title="Storm spells fly faster and knock rivals back farther." aria-pressed="false"><kbd>4</kbd> Storm</button>
@@ -1294,6 +1294,19 @@
         for (const shot of projectiles) {
           drawProjectile(shot);
         }
+        for (const effect of novaEffects) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
+          ctx.strokeStyle = "#ffb16b";
+          ctx.lineWidth = 3;
+          ctx.shadowColor = "#ff7048";
+          ctx.shadowBlur = 20;
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = "#ffe1a1";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(effect.x, effect.y, effect.radius * .78, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
         for (const particle of particles) {
           ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
           ctx.fillStyle = particle.color;
@@ -1349,6 +1362,7 @@
         }
         keys.add(key);
         if (key === " " && state === "playing") cast(player, enemy);
+        if (key === "q" && state === "playing") castFlameNova(player, enemy);
       });
       window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
       window.addEventListener("blur", () => keys.clear());
