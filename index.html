@@ -237,6 +237,8 @@
     .element-button:hover { color: var(--element-color); }
     .element-button:focus-visible { outline: 2px solid var(--element-color); outline-offset: 2px; }
     .controls span { display: inline-flex; align-items: center; gap: 6px; }
+    .controls #fireNovaControl[hidden] { display: none; }
+    #fireNovaStatus { color: #ffb36b; font-size: 9px; }
     kbd {
       min-width: 22px;
       padding: 3px 6px;
@@ -313,6 +315,7 @@
     <nav class="controls" aria-label="Game controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
       <span><kbd>SPACE</kbd> Cast selected element</span>
+      <span id="fireNovaControl"><kbd>Q</kbd> Flame Nova <small id="fireNovaStatus">Ready</small></span>
       <span><kbd>SHIFT</kbd> Dash</span>
       <span><kbd>ESC</kbd> Pause</span>
     </nav>
@@ -332,6 +335,8 @@
       const playerHpText = document.getElementById("playerHpText");
       const enemyHpText = document.getElementById("enemyHpText");
       const enemyNameNode = document.getElementById("enemyName");
+      const fireNovaControl = document.getElementById("fireNovaControl");
+      const fireNovaStatus = document.getElementById("fireNovaStatus");
       const W = canvas.width;
       const H = canvas.height;
       const keys = new Set();
@@ -360,6 +365,7 @@
       const elementButtons = Array.from(document.querySelectorAll(".element-button"));
       let projectiles = [];
       let particles = [];
+      let novaEffects = [];
       let clock = 60;
       let lastTime = 0;
       let now = 0;
@@ -372,7 +378,8 @@
           x, y, hp: 100, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
           appearance: isEnemy ? appearance || enemyRoster[0] : null,
           element: isEnemy ? (appearance || enemyRoster[0]).element : selectedElement,
-          slowTimer: 0,
+          slowTimer: 0, burnTimer: 0, burnTick: 0,
+          flameNovaCooldown: isEnemy ? 2.8 : 0,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
         };
@@ -382,6 +389,7 @@
         if (!elementTypes[element]) return;
         selectedElement = element;
         if (player) player.element = element;
+        fireNovaControl.hidden = element !== "fire";
         for (const button of elementButtons) {
           const selected = button.dataset.element === element;
           button.setAttribute("aria-pressed", String(selected));
@@ -397,6 +405,7 @@
         player.element = selectedElement;
         projectiles = [];
         particles = [];
+        novaEffects = [];
         clock = 60;
         enemyThink = 0;
         state = "playing";
@@ -425,6 +434,7 @@
         playerHpText.textContent = p;
         enemyHpText.textContent = e;
         clockNode.textContent = Math.ceil(clock);
+        fireNovaStatus.textContent = player.flameNovaCooldown > 0 ? `${player.flameNovaCooldown.toFixed(1)}s` : "Ready";
       }
 
       function spawnBurst(x, y, color, count = 8) {
@@ -462,6 +472,23 @@
           radius: spell.radius
         });
         spawnBurst(wizard.x + wizard.facing * 19, wizard.y - 10, spell.color, 4);
+      }
+
+      function castFlameNova(wizard, target) {
+        const element = wizard.isEnemy ? wizard.appearance.element : wizard.element;
+        if (state !== "playing" || element !== "fire" || wizard.flameNovaCooldown > 0) return;
+        wizard.flameNovaCooldown = wizard.isEnemy ? 5 : 4.5;
+        novaEffects.push({ x: wizard.x, y: wizard.y, radius: 12, maxRadius: 150, life: .38, maxLife: .38 });
+        spawnBurst(wizard.x, wizard.y - 7, elementTypes.fire.color, 20);
+
+        const dx = target.x - wizard.x;
+        const dy = target.y - wizard.y;
+        if (Math.hypot(dx, dy) <= 150 + target.radius) {
+          hit(target, {
+            owner: wizard, element: "fire", damage: 16,
+            color: elementTypes.fire.color, vx: dx || wizard.facing, vy: dy || 0
+          });
+        }
       }
 
       function dash(wizard, dx, dy) {
