@@ -255,6 +255,13 @@
       gap: 7px;
       margin: 12px 0 0;
     }
+    .spell-recommendation {
+      margin: 11px 0 -5px;
+      color: #a7a3b8;
+      font-size: 9px;
+      text-align: center;
+    }
+    .spell-recommendation strong { color: #f4d28f; }
     .element-button {
       display: inline-flex;
       align-items: center;
@@ -295,6 +302,8 @@
     .element-button:focus-visible { outline: 2px solid var(--element-color); outline-offset: 2px; }
     .controls span { display: inline-flex; align-items: center; gap: 6px; }
     .controls #specialSpellControl[hidden] { display: none; }
+    .controls #castFeedback[hidden] { display: none; }
+    #spellEnergyCost, #specialEnergyCost { color: #92dce3; font-size: 8px; }
     #specialSpellStatus { color: #ffb36b; font-size: 9px; }
     #castFeedback { color: #ff9a9e; font-size: 9px; }
     kbd {
@@ -328,6 +337,7 @@
       .controls { gap: 7px 13px; font-size: 10px; }
       .element-select { gap: 5px; margin-top: 10px; }
       .element-button { padding: 4px 8px 4px 5px; font-size: 9px; }
+      .spell-recommendation { font-size: 8px; }
     }
   </style>
 </head>
@@ -351,11 +361,18 @@
         <div class="combatant">
           <div class="fighter-name"><span class="sigil">✦</span> You <span id="playerHpText">100</span></div>
           <div class="health-track"><div class="health-fill" id="playerHealth"></div></div>
+          <div class="resource-label"><span>Energy</span><span id="playerEnergyText">100 / 100</span></div>
+          <div class="energy-track"><div class="energy-fill" id="playerEnergy"></div></div>
         </div>
-        <div class="round-clock" id="clock">60</div>
+        <div>
+          <div class="round-clock" id="clock">60</div>
+          <div class="score-readout">Score <strong id="scoreValue">0</strong></div>
+        </div>
         <div class="combatant enemy">
           <div class="fighter-name"><span id="enemyHpText">100</span> <span id="enemyName">Ember Witch</span> <span class="sigil">✧</span></div>
           <div class="health-track"><div class="health-fill" id="enemyHealth"></div></div>
+          <div class="resource-label"><span>Energy</span><span id="enemyEnergyText">100 / 100</span></div>
+          <div class="energy-track"><div class="energy-fill" id="enemyEnergy"></div></div>
           <div class="weakness-label">Weak to <span id="enemyWeakness">Water</span> · +50% damage</div>
         </div>
       </div>
@@ -369,19 +386,21 @@
         </div>
       </div>
     </section>
+    <div class="spell-recommendation" id="spellRecommendation">Counter ready: <strong id="counterSpellName">Water Bolt</strong> is the rival’s weakness</div>
     <div class="element-select" role="group" aria-label="Choose your magic element">
-      <button class="element-button" type="button" data-element="fire" aria-label="Fire: burns targets" title="Fireballs deal heavy damage and leave targets burning." aria-pressed="true"><kbd>1</kbd> Fire</button>
-      <button class="element-button" type="button" data-element="frost" aria-label="Frost: slows rivals" title="Frost spells slow your rival on hit." aria-pressed="false"><kbd>2</kbd> Frost</button>
-      <button class="element-button" type="button" data-element="nature" aria-label="Nature: restores health" title="Nature spells restore some of your health on hit." aria-pressed="false"><kbd>3</kbd> Nature</button>
-      <button class="element-button" type="button" data-element="storm" aria-label="Storm: fast and forceful" title="Storm spells fly faster and knock rivals back farther." aria-pressed="false"><kbd>4</kbd> Storm</button>
-      <button class="element-button" type="button" data-element="water" aria-label="Water: pushes rivals and extinguishes burns" title="Water bolts push rivals back and extinguish burning. Q calls a Tidal Wave." aria-pressed="false"><kbd>5</kbd> Water</button>
-      <button class="element-button" type="button" data-element="earth" aria-label="Earth: heavy stone magic" title="Stone shards hit hard. Q unleashes an Earthshaker that roots rivals." aria-pressed="false"><kbd>6</kbd> Earth</button>
-      <button class="element-button" type="button" data-element="wind" aria-label="Wind: swift air magic" title="Gale bolts fly swiftly. Q calls a Cyclone that sweeps rivals away." aria-pressed="false"><kbd>7</kbd> Wind</button>
+      <button class="element-button" type="button" data-element="fire" aria-label="Select Fireball" title="Fireballs deal heavy damage and leave targets burning." aria-pressed="true"><kbd>1</kbd> <span class="spell-button-name">Fireball</span></button>
+      <button class="element-button" type="button" data-element="frost" aria-label="Select Ice Shard" title="Frost spells slow your rival on hit." aria-pressed="false"><kbd>2</kbd> <span class="spell-button-name">Ice Shard</span></button>
+      <button class="element-button" type="button" data-element="nature" aria-label="Select Thorn Bolt" title="Nature spells restore some of your health on hit." aria-pressed="false"><kbd>3</kbd> <span class="spell-button-name">Thorn Bolt</span></button>
+      <button class="element-button" type="button" data-element="storm" aria-label="Select Lightning Bolt" title="Storm spells fly faster and knock rivals back farther." aria-pressed="false"><kbd>4</kbd> <span class="spell-button-name">Lightning Bolt</span></button>
+      <button class="element-button" type="button" data-element="water" aria-label="Select Water Bolt" title="Water bolts push rivals back and extinguish burning. Q calls a Tidal Wave." aria-pressed="false"><kbd>5</kbd> <span class="spell-button-name">Water Bolt</span></button>
+      <button class="element-button" type="button" data-element="earth" aria-label="Select Stone Shard" title="Stone shards hit hard. Q unleashes an Earthshaker that roots rivals." aria-pressed="false"><kbd>6</kbd> <span class="spell-button-name">Stone Shard</span></button>
+      <button class="element-button" type="button" data-element="wind" aria-label="Select Gale Blade" title="Gale bolts fly swiftly. Q calls a Cyclone that sweeps rivals away." aria-pressed="false"><kbd>7</kbd> <span class="spell-button-name">Gale Blade</span></button>
     </div>
     <nav class="controls" aria-label="Game controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
-      <span><kbd>SPACE</kbd> Cast selected element</span>
-      <span id="specialSpellControl"><kbd>Q</kbd> <span id="specialSpellName">Flame Nova</span> <small id="specialSpellStatus">Ready</small></span>
+      <span><kbd>SPACE</kbd> <span id="selectedSpellName">Fireball</span> <small id="spellEnergyCost">11 energy</small></span>
+      <span id="specialSpellControl"><kbd>Q</kbd> <span id="specialSpellName">Flame Nova</span> <small id="specialEnergyCost">32 energy</small> <small id="specialSpellStatus">Ready</small></span>
+      <span id="castFeedback" hidden></span>
       <span><kbd>SHIFT</kbd> Dash</span>
       <span><kbd>ESC</kbd> Pause</span>
     </nav>
