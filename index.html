@@ -674,7 +674,9 @@
         const dy = target.y - wizard.y;
         const distance = Math.hypot(dx, dy) || 1;
         wizard.facing = Math.sign(dx) || wizard.facing;
-        wizard.castCooldown = wizard.isEnemy ? .82 + Math.random() * .35 : spell.cooldown;
+        wizard.castCooldown = wizard.isEnemy
+          ? currentLevel === 2 ? .62 + Math.random() * .28 : .82 + Math.random() * .35
+          : spell.cooldown;
         projectiles.push({
           x: wizard.x + dx / distance * 23,
           y: wizard.y - 7 + dy / distance * 18,
@@ -687,7 +689,7 @@
           phase: Math.random() * Math.PI * 2,
           owner: wizard,
           element,
-          damage: spell.damage,
+          damage: spell.damage * wizard.damageMultiplier,
           color: spell.color,
           light: spell.light,
           radius: spell.radius
@@ -704,7 +706,7 @@
           return;
         }
         wizard.energy -= spell.specialEnergyCost;
-        wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? .8 : 0);
+        wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? currentLevel === 2 ? .2 : .8 : 0);
         specialEffects.push({
           x: wizard.x, y: wizard.y, radius: 12,
           maxRadius: spell.specialRange, life: .42, maxLife: .42,
@@ -716,7 +718,7 @@
         const dy = target.y - wizard.y;
         if (Math.hypot(dx, dy) <= spell.specialRange + target.radius) {
           hit(target, {
-            owner: wizard, element, damage: spell.specialDamage,
+            owner: wizard, element, damage: spell.specialDamage * wizard.damageMultiplier,
             color: spell.color, knockback: spell.specialKnockback || 1,
             slow: spell.specialSlow,
             vx: dx || wizard.facing, vy: dy || 0
@@ -772,11 +774,80 @@
         wizard.y = Math.max(205, Math.min(465, wizard.y));
       }
 
+      function getShiftingPillars() {
+        if (currentLevel !== 2) return [];
+        return shiftingPillarLayout.map(pillar => {
+          const centerX = pillar.x + Math.sin(now * .00032 + pillar.phase) * pillar.amplitude;
+          return {
+            x: centerX - pillar.width / 2,
+            y: pillar.y - pillar.height / 2,
+            width: pillar.width,
+            height: pillar.height
+          };
+        });
+      }
+
+      function resolveWizardStageGeometry(wizard, pillars) {
+        for (const pillar of pillars) {
+          const nearestX = Math.max(pillar.x, Math.min(pillar.x + pillar.width, wizard.x));
+          const nearestY = Math.max(pillar.y, Math.min(pillar.y + pillar.height, wizard.y));
+          let dx = wizard.x - nearestX;
+          let dy = wizard.y - nearestY;
+          let distance = Math.hypot(dx, dy);
+          if (distance >= wizard.radius) continue;
+
+          if (distance === 0) {
+            const exits = [
+              { distance: wizard.x - pillar.x, x: -1, y: 0 },
+              { distance: pillar.x + pillar.width - wizard.x, x: 1, y: 0 },
+              { distance: wizard.y - pillar.y, x: 0, y: -1 },
+              { distance: pillar.y + pillar.height - wizard.y, x: 0, y: 1 }
+            ];
+            exits.sort((a, b) => a.distance - b.distance);
+            dx = exits[0].x;
+            dy = exits[0].y;
+            distance = 1;
+            wizard.x += dx * (exits[0].distance + wizard.radius);
+            wizard.y += dy * (exits[0].distance + wizard.radius);
+          } else {
+            const overlap = wizard.radius - distance;
+            wizard.x += dx / distance * overlap;
+            wizard.y += dy / distance * overlap;
+          }
+        }
+        clampWizard(wizard);
+      }
+
+      function segmentIntersectsRect(x1, y1, x2, y2, rect, padding = 0) {
+        const bounds = [
+          [x1, x2 - x1, rect.x - padding, rect.x + rect.width + padding],
+          [y1, y2 - y1, rect.y - padding, rect.y + rect.height + padding]
+        ];
+        let minT = 0;
+        let maxT = 1;
+        for (const [origin, direction, min, max] of bounds) {
+          if (direction === 0) {
+            if (origin < min || origin > max) return false;
+            continue;
+          }
+          let entry = (min - origin) / direction;
+          let exit = (max - origin) / direction;
+          if (entry > exit) [entry, exit] = [exit, entry];
+          minT = Math.max(minT, entry);
+          maxT = Math.min(maxT, exit);
+          if (minT > maxT) return false;
+        }
+        return true;
+      }
+
       function update(dt) {
         if (state !== "playing") return;
+        const shiftingPillars = getShiftingPillars();
         clock = Math.max(0, clock - dt);
         if (clock <= 0) {
           endGame(player.hp === enemy.hp ? "draw" : player.hp > enemy.hp ? "player" : "enemy");
+          updateHud();
+          return;
         }
         for (const wizard of [player, enemy]) {
           wizard.prevX = wizard.x;
@@ -801,12 +872,12 @@
             }
           }
           if (wizard.hazardCooldown <= 0) {
-            const hazard = arenaHazards.find(zone =>
+            const hazard = arenaHazards.find(zone => currentLevel >= zone.level &&
               Math.hypot(wizard.x - zone.x, wizard.y - zone.y) < zone.radius + wizard.radius * .55
             );
             if (hazard) {
-              wizard.hp = Math.max(0, wizard.hp - 2);
-              wizard.hazardCooldown = 2.4;
+              wizard.hp = Math.max(0, wizard.hp - hazard.damage);
+              wizard.hazardCooldown = hazard.cooldown;
               wizard.slowTimer = Math.max(wizard.slowTimer, .2);
               spawnBurst(wizard.x, wizard.y - 7, "#b8d9cf", 5);
               if (wizard.hp <= 0) endGame(wizard === enemy ? "player" : "enemy");
@@ -831,12 +902,13 @@
           player.walk += (length ? dt * 13 : 0);
         }
         clampWizard(player);
+        resolveWizardStageGeometry(player, shiftingPillars);
         if (keys.has(" ")) cast(player, enemy);
 
         enemyThink -= dt;
         if (enemyThink <= 0) {
-          enemyThink = .34 + Math.random() * .26;
-          const pace = enemy.slowTimer > 0 ? .48 : 1;
+          enemyThink = currentLevel === 2 ? .22 + Math.random() * .18 : .34 + Math.random() * .26;
+          const pace = (enemy.slowTimer > 0 ? .48 : 1) * enemy.aiSpeed;
           const towardX = player.x - enemy.x;
           const towardY = player.y - enemy.y;
           const distance = Math.hypot(towardX, towardY) || 1;
@@ -852,6 +924,7 @@
           enemy.x += (Math.random() - .5) * 20 * pace;
           enemy.y += (Math.random() - .5) * 16 * pace;
           clampWizard(enemy);
+          resolveWizardStageGeometry(enemy, shiftingPillars);
         }
         enemy.facing = Math.sign(player.x - enemy.x) || enemy.facing;
         const enemyDistance = Math.hypot(player.x - enemy.x, player.y - enemy.y);
@@ -869,6 +942,13 @@
           shot.y += shot.vy * dt;
           shot.life -= dt;
           const target = shot.owner === player ? enemy : player;
+          if (shiftingPillars.some(pillar =>
+            segmentIntersectsRect(shot.prevX, shot.prevY, shot.x, shot.y, pillar, shot.radius)
+          )) {
+            spawnBurst(shot.x, shot.y, shot.color, 4);
+            projectiles.splice(i, 1);
+            continue;
+          }
           const startX = shot.prevX - target.prevX;
           const startY = shot.prevY - (target.prevY - 7);
           const endX = shot.x - target.x;
@@ -1684,6 +1764,7 @@
 
       function drawArenaHazards() {
         arenaHazards.forEach((hazard, index) => {
+          if (currentLevel < hazard.level) return;
           const pulse = .5 + Math.sin(now * .002 + index * Math.PI) * .5;
           const outerRadius = hazard.radius + 9;
           ctx.save();
@@ -1721,8 +1802,39 @@
         });
       }
 
+      function drawShiftingPillars() {
+        for (const pillar of getShiftingPillars()) {
+          ctx.save();
+          ctx.shadowColor = "rgba(151, 208, 228, .7)";
+          ctx.shadowBlur = 16;
+          const stone = ctx.createLinearGradient(pillar.x, 0, pillar.x + pillar.width, 0);
+          stone.addColorStop(0, "#354154");
+          stone.addColorStop(.5, "#647b8a");
+          stone.addColorStop(1, "#30394c");
+          ctx.fillStyle = stone;
+          ctx.fillRect(pillar.x, pillar.y, pillar.width, pillar.height);
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = "rgba(181, 231, 231, .72)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(pillar.x + 1, pillar.y + 1, pillar.width - 2, pillar.height - 2);
+          ctx.fillStyle = "rgba(198, 238, 223, .66)";
+          for (let rune = 0; rune < 3; rune++) {
+            const runeY = pillar.y + 14 + rune * 17;
+            ctx.beginPath();
+            ctx.moveTo(pillar.x + pillar.width / 2, runeY - 4);
+            ctx.lineTo(pillar.x + pillar.width / 2 + 3, runeY);
+            ctx.lineTo(pillar.x + pillar.width / 2, runeY + 4);
+            ctx.lineTo(pillar.x + pillar.width / 2 - 3, runeY);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
       function render() {
         drawBackground();
+        drawShiftingPillars();
         drawArenaHazards();
         if (player && enemy) {
           drawWizard(player);
@@ -1809,11 +1921,17 @@
           state = "playing";
           overlay.hidden = true;
           lastTime = performance.now();
+        } else if (state === "levelComplete") {
+          currentLevel = 2;
+          startGame();
+        } else if (state === "victory") {
+          restartGame();
         } else {
           startGame();
         }
         canvas.focus();
       });
+      restartControl.addEventListener("click", restartGame);
       window.addEventListener("keydown", event => {
         const key = event.key.toLowerCase();
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
