@@ -140,6 +140,31 @@
       transition: width .18s ease;
     }
     .enemy .health-fill { margin-left: auto; background: linear-gradient(90deg, #ffb078, #ff798f); }
+    .resource-label {
+      display: flex;
+      justify-content: space-between;
+      margin: 5px 1px 3px;
+      color: #a7aec6;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .energy-track {
+      height: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 99px;
+      background: rgba(9, 10, 21, .65);
+    }
+    .energy-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #52b8d2, #b0f1ee);
+      transition: width .16s ease;
+    }
+    .enemy .energy-fill { margin-left: auto; background: linear-gradient(90deg, #bf8bff, #e1c4ff); }
     .weakness-label {
       margin-top: 5px;
       color: #ffd28b;
@@ -159,6 +184,16 @@
       text-align: center;
       text-shadow: 0 1px 12px rgba(247, 204, 127, .3);
     }
+    .score-readout {
+      margin-top: 2px;
+      color: #d7c6f0;
+      font-size: 7px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .score-readout strong { color: #f2d394; font-size: 10px; letter-spacing: .06em; }
     .overlay {
       position: absolute;
       inset: 0;
@@ -247,11 +282,21 @@
       background: var(--element-glow);
       box-shadow: 0 0 15px var(--element-glow);
     }
+    .element-button.recommended {
+      border-color: rgba(246, 209, 146, .78);
+      box-shadow: 0 0 13px rgba(246, 209, 146, .16);
+    }
+    .element-button.recommended::after {
+      content: "✦";
+      color: #f6d192;
+      font-size: 9px;
+    }
     .element-button:hover { color: var(--element-color); }
     .element-button:focus-visible { outline: 2px solid var(--element-color); outline-offset: 2px; }
     .controls span { display: inline-flex; align-items: center; gap: 6px; }
     .controls #specialSpellControl[hidden] { display: none; }
     #specialSpellStatus { color: #ffb36b; font-size: 9px; }
+    #castFeedback { color: #ff9a9e; font-size: 9px; }
     kbd {
       min-width: 22px;
       padding: 3px 6px;
@@ -273,6 +318,9 @@
       .fighter-name { margin-bottom: 4px; font-size: 8px; }
       .sigil { font-size: 10px; }
       .health-track { height: 6px; }
+      .weakness-label { margin-top: 3px; font-size: 7px; }
+      .energy-track { height: 4px; }
+      .resource-label { font-size: 7px; }
       .weakness-label { margin-top: 3px; font-size: 7px; }
       .round-clock { font-size: 17px; }
       .card { padding: 20px 17px; }
