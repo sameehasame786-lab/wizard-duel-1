@@ -674,9 +674,11 @@
         const dy = target.y - wizard.y;
         const distance = Math.hypot(dx, dy) || 1;
         wizard.facing = Math.sign(dx) || wizard.facing;
-        wizard.castCooldown = wizard.isEnemy
-          ? currentLevel === 2 ? .62 + Math.random() * .28 : .82 + Math.random() * .35
-          : spell.cooldown;
+        if (wizard.isEnemy) {
+          wizard.castCooldown = currentLevel === 2 ? .62 + Math.random() * .28 : .82 + Math.random() * .35;
+        } else {
+          wizard.castCooldown = spell.cooldown;
+        }
         projectiles.push({
           x: wizard.x + dx / distance * 23,
           y: wizard.y - 7 + dy / distance * 18,
@@ -706,7 +708,8 @@
           return;
         }
         wizard.energy -= spell.specialEnergyCost;
-        wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? currentLevel === 2 ? .2 : .8 : 0);
+        const enemyCooldownBonus = currentLevel === 2 ? .2 : .8;
+        wizard.specialCooldown = spell.specialCooldown + (wizard.isEnemy ? enemyCooldownBonus : 0);
         specialEffects.push({
           x: wizard.x, y: wizard.y, radius: 12,
           maxRadius: spell.specialRange, life: .42, maxLife: .42,
