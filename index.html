@@ -236,8 +236,25 @@
       cursor: pointer;
       transition: transform .15s ease, filter .15s ease;
     }
-    .start-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .start-button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .start-button:hover, .restart-button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .start-button:focus-visible, .restart-button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    .restart-button {
+      margin-left: 8px;
+      padding: 10px 14px;
+      border: 1px solid rgba(217, 199, 255, .28);
+      border-radius: 9px;
+      color: #d7c6f0;
+      background: rgba(255,255,255,.045);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .15s ease, filter .15s ease;
+    }
+    .overlay.victory .card {
+      border-color: rgba(242, 200, 121, .55);
+      box-shadow: 0 18px 65px rgba(165, 121, 255, .2), 0 0 44px rgba(242, 200, 121, .12);
+    }
     .key-hint { margin: 14px 0 0; color: #8c899f; font-size: 10px; }
     .controls {
       display: flex;
@@ -351,11 +368,11 @@
           <p class="subtitle">A moonlit duel above the enchanted realm of Aethermoor.</p>
         </div>
       </div>
-      <div class="round-pill">✧ &nbsp; LEVEL 1 · MOONLIT ATRIUM · LOW HAZARDS</div>
+      <div class="round-pill" id="levelLabel">✧ &nbsp; LEVEL 1 · MOONLIT ATRIUM · LOW HAZARDS</div>
     </header>
 
     <section class="arena-frame" aria-label="Wizard Duel game">
-      <canvas id="arena" width="960" height="540" aria-label="Level 1 moonlit arena with two gentle mana vent hazards"></canvas>
+      <canvas id="arena" width="960" height="540" aria-label="Level 1 moonlit arena with gentle mana vents"></canvas>
       <div class="hud" aria-live="polite">
         <div class="combatant">
           <div class="fighter-name"><span class="sigil">✦</span> You <span id="playerHpText">100</span></div>
@@ -377,7 +394,7 @@
       </div>
       <div class="overlay" id="overlay">
         <div class="card">
-          <p class="card-kicker">Aethermoor · Starfall Academy</p>
+          <p class="card-kicker" id="overlayKicker">Aethermoor · Starfall Academy</p>
           <h2 id="overlayTitle">Ready your wand</h2>
           <p class="card-copy" id="overlayCopy">Level 1 is a gentle training arena. Its two glowing mana vents deal just 2 damage every 2.4 seconds if you linger; step aside to avoid them.</p>
           <button class="start-button" id="startButton" type="button">Enter the arena</button>
@@ -402,6 +419,7 @@
       <span id="castFeedback" hidden></span>
       <span><kbd>SHIFT</kbd> Dash</span>
       <span><kbd>ESC</kbd> Pause</span>
+      <button class="restart-button" id="restartControl" type="button">Restart</button>
     </nav>
   </main>
   <script>
@@ -412,7 +430,10 @@
       const overlay = document.getElementById("overlay");
       const overlayTitle = document.getElementById("overlayTitle");
       const overlayCopy = document.getElementById("overlayCopy");
+      const overlayKicker = document.getElementById("overlayKicker");
       const startButton = document.getElementById("startButton");
+      const restartControl = document.getElementById("restartControl");
+      const levelLabel = document.getElementById("levelLabel");
       const clockNode = document.getElementById("clock");
       const playerBar = document.getElementById("playerHealth");
       const enemyBar = document.getElementById("enemyHealth");
@@ -452,8 +473,13 @@
         { name: "Gale Dancer", style: "wind", element: "wind", weakness: "frost", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
       ];
       const arenaHazards = [
-        { x: 365, y: 377, radius: 22 },
-        { x: 595, y: 377, radius: 22 }
+        { x: 365, y: 377, radius: 22, level: 1, damage: 2, cooldown: 2.4 },
+        { x: 595, y: 377, radius: 22, level: 1, damage: 2, cooldown: 2.4 },
+        { x: 480, y: 329, radius: 19, level: 2, damage: 3, cooldown: 2 }
+      ];
+      const shiftingPillarLayout = [
+        { x: 410, y: 343, width: 26, height: 62, amplitude: 48, phase: 0 },
+        { x: 550, y: 409, width: 26, height: 62, amplitude: 48, phase: Math.PI }
       ];
       const elementTypes = {
         fire: { name: "Fire", spellName: "Fireball", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, energyCost: 11, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialEnergyCost: 32, specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
@@ -477,20 +503,24 @@
       let specialEffects = [];
       let clock = 60;
       let score = 0;
+      let currentLevel = 1;
       let lastTime = 0;
       let now = 0;
       let enemyThink = 0;
-      let nextEnemyIndex = 0;
       let animationFrame;
 
       function makeWizard(x, y, isEnemy, appearance) {
+        const isLevelTwoRival = isEnemy && currentLevel === 2;
+        const maxHp = isLevelTwoRival ? 120 : 100;
         return {
-          x, y, prevX: x, prevY: y, hp: 100, energy: maxEnergy, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
+          x, y, prevX: x, prevY: y, hp: maxHp, maxHp, energy: maxEnergy, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
+          damageMultiplier: isLevelTwoRival ? 1.18 : 1,
+          aiSpeed: isLevelTwoRival ? 1.18 : 1,
           appearance: isEnemy ? appearance || enemyRoster[0] : null,
           element: isEnemy ? (appearance || enemyRoster[0]).element : selectedElement,
           slowTimer: 0, burnTimer: 0, burnTick: 0, hazardCooldown: 0,
           castFeedback: "", castFeedbackTimer: 0,
-          specialCooldown: isEnemy ? 2.8 : 0,
+          specialCooldown: isEnemy ? (isLevelTwoRival ? 1.8 : 2.8) : 0,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
         };
@@ -528,10 +558,15 @@
       }
 
       function startGame() {
-        const appearance = enemyRoster[nextEnemyIndex];
-        nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
+        const appearance = enemyRoster[currentLevel - 1];
         player = makeWizard(210, 348, false);
         enemy = makeWizard(750, 348, true, appearance);
+        levelLabel.textContent = currentLevel === 1
+          ? "✧  LEVEL 1 · MOONLIT ATRIUM · LOW HAZARDS"
+          : "✧  LEVEL 2 · SHIFTING SANCTUM · RISING DANGER";
+        canvas.setAttribute("aria-label", currentLevel === 1
+          ? "Level 1 moonlit arena with two gentle mana vent hazards"
+          : "Level 2 shifting sanctum with moving pillars and stronger hazards");
         enemyNameNode.textContent = appearance.name;
         enemyWeaknessNode.textContent = elementTypes[appearance.weakness].name;
         refreshSpellRecommendation(appearance.weakness);
@@ -542,6 +577,7 @@
         clock = 60;
         enemyThink = 0;
         state = "playing";
+        overlay.classList.remove("victory");
         overlay.hidden = true;
         updateHud();
         lastTime = performance.now();
@@ -549,25 +585,42 @@
 
       function endGame(winner) {
         if (state !== "playing") return;
-        state = "over";
         if (winner === "player") {
           score += 100;
           scoreNode.textContent = score.toLocaleString();
+          if (currentLevel === 1) {
+            state = "levelComplete";
+            overlayKicker.textContent = "The Atrium Yields";
+            overlayTitle.textContent = "Level 1 Complete!";
+            overlayCopy.textContent = "The sanctum is awakening. In Level 2, shifting pillars and a stronger rival will test your timing.";
+            startButton.textContent = "Enter Level 2";
+            overlay.classList.remove("victory");
+          } else {
+            state = "victory";
+            overlayKicker.textContent = "Champion of Starfall Academy";
+            overlayTitle.textContent = "Grand Victory!";
+            overlayCopy.textContent = "You conquered both arenas and mastered the shifting sanctum. Aethermoor celebrates its new champion.";
+            startButton.textContent = "Play again";
+            overlay.classList.add("victory");
+          }
+        } else {
+          state = "over";
+          overlayKicker.textContent = winner === "draw" ? "Aethermoor · Evenly Matched" : "Aethermoor · Regroup and Return";
+          overlayTitle.textContent = winner === "draw" ? "A Perfect Tie" : "The Duel Is Lost";
+          overlayCopy.textContent = winner === "draw"
+            ? "Neither wizard could claim the arena. Retry this level or restart the full run."
+            : "Your rival takes the round. Retry this level or restart from Level 1.";
+          startButton.textContent = "Retry Level";
+          overlay.classList.remove("victory");
         }
-        overlayTitle.textContent = winner === "player" ? "A fine victory!" : winner === "draw" ? "A perfect tie" : "Back to the books";
-        overlayCopy.textContent = winner === "player"
-          ? "Your rival yields. The academy will be talking about this one."
-          : winner === "draw" ? "Both wizards are out of magic. Call it a draw."
-          : "Your rival takes the round. Rest, recharge, and challenge them again.";
-        startButton.textContent = "Duel again";
         overlay.hidden = false;
       }
 
       function updateHud() {
         const p = Math.max(0, Math.ceil(player.hp));
         const e = Math.max(0, Math.ceil(enemy.hp));
-        playerBar.style.width = `${p}%`;
-        enemyBar.style.width = `${e}%`;
+        playerBar.style.width = `${p / player.maxHp * 100}%`;
+        enemyBar.style.width = `${e / enemy.maxHp * 100}%`;
         playerEnergyBar.style.width = `${player.energy / maxEnergy * 100}%`;
         enemyEnergyBar.style.width = `${enemy.energy / maxEnergy * 100}%`;
         playerHpText.textContent = p;
@@ -586,6 +639,14 @@
       function awardScore(points) {
         score += points;
         scoreNode.textContent = score.toLocaleString();
+      }
+
+      function restartGame() {
+        currentLevel = 1;
+        score = 0;
+        scoreNode.textContent = "0";
+        keys.clear();
+        startGame();
       }
 
       function spawnBurst(x, y, color, count = 8) {
