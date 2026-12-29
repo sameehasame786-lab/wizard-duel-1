@@ -482,14 +482,21 @@
 
       function makeWizard(x, y, isEnemy, appearance) {
         return {
-          x, y, hp: 100, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
+          x, y, prevX: x, prevY: y, hp: 100, energy: maxEnergy, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
           appearance: isEnemy ? appearance || enemyRoster[0] : null,
           element: isEnemy ? (appearance || enemyRoster[0]).element : selectedElement,
-          slowTimer: 0, burnTimer: 0, burnTick: 0,
+          slowTimer: 0, burnTimer: 0, burnTick: 0, castFeedback: "", castFeedbackTimer: 0,
           specialCooldown: isEnemy ? 2.8 : 0,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
         };
+      }
+
+      function refreshSpellRecommendation(weakness) {
+        counterSpellNameNode.textContent = elementTypes[weakness].spellName;
+        for (const button of elementButtons) {
+          button.classList.toggle("recommended", button.dataset.element === weakness);
+        }
       }
 
       function selectElement(element) {
@@ -497,8 +504,13 @@
         selectedElement = element;
         if (player) player.element = element;
         const spell = elementTypes[element];
+        selectedSpellNameNode.textContent = spell.spellName;
+        spellEnergyCostNode.textContent = `${spell.energyCost} energy`;
         specialSpellControl.hidden = !spell.specialName;
-        if (spell.specialName) specialSpellName.textContent = spell.specialName;
+        if (spell.specialName) {
+          specialSpellName.textContent = spell.specialName;
+          specialEnergyCostNode.textContent = `${spell.specialEnergyCost} energy`;
+        }
         for (const button of elementButtons) {
           const selected = button.dataset.element === element;
           button.setAttribute("aria-pressed", String(selected));
@@ -506,13 +518,14 @@
       }
 
       function startGame() {
-        player = makeWizard(210, 348, false);
         const appearance = enemyRoster[nextEnemyIndex];
         nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
+        player = makeWizard(210, 348, false);
         enemy = makeWizard(750, 348, true, appearance);
         enemyNameNode.textContent = appearance.name;
         enemyWeaknessNode.textContent = elementTypes[appearance.weakness].name;
-        player.element = selectedElement;
+        refreshSpellRecommendation(appearance.weakness);
+        selectElement(appearance.weakness);
         projectiles = [];
         particles = [];
         specialEffects = [];
@@ -527,6 +540,10 @@
       function endGame(winner) {
         if (state !== "playing") return;
         state = "over";
+        if (winner === "player") {
+          score += 100;
+          scoreNode.textContent = score.toLocaleString();
+        }
         overlayTitle.textContent = winner === "player" ? "A fine victory!" : winner === "draw" ? "A perfect tie" : "Back to the books";
         overlayCopy.textContent = winner === "player"
           ? "Your rival yields. The academy will be talking about this one."
@@ -541,10 +558,21 @@
         const e = Math.max(0, Math.ceil(enemy.hp));
         playerBar.style.width = `${p}%`;
         enemyBar.style.width = `${e}%`;
+        playerEnergyBar.style.width = `${player.energy / maxEnergy * 100}%`;
+        enemyEnergyBar.style.width = `${enemy.energy / maxEnergy * 100}%`;
         playerHpText.textContent = p;
         enemyHpText.textContent = e;
+        playerEnergyText.textContent = `${Math.ceil(player.energy)} / ${maxEnergy}`;
+        enemyEnergyText.textContent = `${Math.ceil(enemy.energy)} / ${maxEnergy}`;
         clockNode.textContent = Math.ceil(clock);
         specialSpellStatus.textContent = player.specialCooldown > 0 ? `${player.specialCooldown.toFixed(1)}s` : "Ready";
+        castFeedbackNode.textContent = player.castFeedbackTimer > 0 ? player.castFeedback : "";
+        castFeedbackNode.hidden = player.castFeedbackTimer <= 0;
+      }
+
+      function awardScore(points) {
+        score += points;
+        scoreNode.textContent = score.toLocaleString();
       }
 
       function spawnBurst(x, y, color, count = 8) {
