@@ -1422,14 +1422,44 @@
           ctx.shadowColor = effect.color;
           ctx.shadowBlur = 20;
           ctx.beginPath();
-          if (effect.element === "water") ctx.ellipse(effect.x, effect.y, effect.radius, effect.radius * .52, 0, 0, Math.PI * 2);
-          else ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2);
+          if (effect.element === "water") {
+            ctx.ellipse(effect.x, effect.y, effect.radius, effect.radius * .52, 0, 0, Math.PI * 2);
+          } else if (effect.element === "wind") {
+            ctx.ellipse(effect.x, effect.y, effect.radius, effect.radius * .62, now * .002, .2, Math.PI * 1.8);
+          } else if (effect.element === "earth") {
+            for (let point = 0; point < 24; point++) {
+              const angle = point * Math.PI * 2 / 24;
+              const scale = point % 2 === 0 ? 1 : .83;
+              const px = effect.x + Math.cos(angle) * effect.radius * scale;
+              const py = effect.y + Math.sin(angle) * effect.radius * scale;
+              if (point === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          } else {
+            ctx.arc(effect.x, effect.y, effect.radius, 0, Math.PI * 2);
+          }
           ctx.stroke();
-          ctx.strokeStyle = effect.element === "water" ? "#d7fbff" : "#ffe1a1";
+          ctx.strokeStyle = effect.element === "water" ? "#d7fbff" : effect.element === "wind" ? "#edfff7" : effect.element === "earth" ? "#f5d6a5" : "#ffe1a1";
           ctx.lineWidth = 1;
           ctx.beginPath();
-          if (effect.element === "water") ctx.ellipse(effect.x, effect.y, effect.radius * .78, effect.radius * .35, 0, 0, Math.PI * 2);
-          else ctx.arc(effect.x, effect.y, effect.radius * .78, 0, Math.PI * 2);
+          if (effect.element === "water") {
+            ctx.ellipse(effect.x, effect.y, effect.radius * .78, effect.radius * .35, 0, 0, Math.PI * 2);
+          } else if (effect.element === "wind") {
+            ctx.ellipse(effect.x, effect.y, effect.radius * .72, effect.radius * .42, -now * .003, 2.8, Math.PI * 2);
+          } else if (effect.element === "earth") {
+            for (let point = 0; point < 16; point++) {
+              const angle = point * Math.PI * 2 / 16;
+              const scale = point % 2 === 0 ? 1 : .8;
+              const px = effect.x + Math.cos(angle) * effect.radius * .65 * scale;
+              const py = effect.y + Math.sin(angle) * effect.radius * .65 * scale;
+              if (point === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+          } else {
+            ctx.arc(effect.x, effect.y, effect.radius * .78, 0, Math.PI * 2);
+          }
           ctx.stroke();
           ctx.restore();
         }
