@@ -961,58 +961,140 @@
           drawPlayerWizard(wizard);
           return;
         }
+        const look = wizard.appearance || enemyRoster[0];
         const x = wizard.x;
         const y = wizard.y;
-        const bob = Math.sin(now * .006 + (wizard.isEnemy ? 2 : 0)) * 2;
-        const robe = wizard.isEnemy ? "#a84960" : "#634b9c";
-        const trim = wizard.isEnemy ? "#ffc2a1" : "#d4b8ff";
-        const skin = "#f0c4ae";
+        const bob = Math.sin(now * .006 + look.style.length) * 2;
         ctx.save();
         ctx.translate(x, y + bob);
-        if (wizard.isEnemy) ctx.scale(-1, 1);
+        if (wizard.facing < 0) ctx.scale(-1, 1);
         if (wizard.invulnerable > 0 && Math.floor(now / 40) % 2 === 0) ctx.globalAlpha = .55;
         ctx.fillStyle = "rgba(5, 6, 14, .35)";
-        ctx.beginPath(); ctx.ellipse(0, 16, 23, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 16, 25, 8, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Robe, sleeves, hands, face, and a pointy academy hat.
-        ctx.fillStyle = robe;
+        const mantle = ctx.createLinearGradient(-27, -12, 27, 24);
+        mantle.addColorStop(0, look.mantle);
+        mantle.addColorStop(.55, look.robe);
+        mantle.addColorStop(1, look.mantle);
+        ctx.fillStyle = mantle;
         ctx.beginPath();
-        ctx.moveTo(-17, -8); ctx.quadraticCurveTo(-22, 8, -27, 22);
-        ctx.quadraticCurveTo(0, 28, 27, 22); ctx.quadraticCurveTo(21, 7, 17, -8);
+        ctx.moveTo(-13, -15); ctx.quadraticCurveTo(-26, -8, -24, 5);
+        ctx.lineTo(-29, 21); ctx.quadraticCurveTo(-15, 27, -7, 21);
+        ctx.lineTo(0, 25); ctx.lineTo(8, 21);
+        ctx.quadraticCurveTo(18, 27, 29, 21);
+        ctx.lineTo(24, 4); ctx.quadraticCurveTo(22, -9, 13, -15);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = trim; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(-24, 19); ctx.quadraticCurveTo(0, 24, 24, 19); ctx.stroke();
-        ctx.fillStyle = robe;
-        ctx.beginPath(); ctx.ellipse(-16, 1, 8, 5, -.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = skin;
-        ctx.beginPath(); ctx.arc(-19, 3, 4, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(0, -13, 11, 13, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = wizard.isEnemy ? "#694351" : "#453761";
-        ctx.beginPath(); ctx.arc(0, -18, 10, Math.PI, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#221c32";
-        ctx.beginPath(); ctx.arc(4, -13, 1.2, 0, Math.PI * 2); ctx.fill();
 
+        const robe = ctx.createLinearGradient(-24, -4, 24, 24);
+        robe.addColorStop(0, look.mantle);
+        robe.addColorStop(.48, look.robe);
+        robe.addColorStop(1, look.mantle);
         ctx.fillStyle = robe;
         ctx.beginPath();
-        ctx.moveTo(-15, -20); ctx.lineTo(15, -20); ctx.lineTo(6, -39);
-        ctx.quadraticCurveTo(1, -48, -1, -40); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = trim;
-        ctx.beginPath(); ctx.ellipse(0, -20, 16, 3, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#f0cf8c";
-        ctx.beginPath(); ctx.arc(-1, -26, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.moveTo(-13, -15); ctx.quadraticCurveTo(-20, -8, -18, 1);
+        ctx.lineTo(-27, 22); ctx.quadraticCurveTo(0, 30, 27, 22);
+        ctx.lineTo(18, 1); ctx.quadraticCurveTo(20, -8, 13, -15);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = look.trim;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.moveTo(-24, 19); ctx.quadraticCurveTo(0, 27, 24, 19); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-16, 1); ctx.lineTo(-22, 19); ctx.moveTo(16, 1); ctx.lineTo(22, 19); ctx.stroke();
 
-        ctx.strokeStyle = "#9c6c47"; ctx.lineWidth = 3; ctx.lineCap = "round";
-        ctx.beginPath(); ctx.moveTo(-17, 1); ctx.lineTo(-29, -16); ctx.stroke();
-        ctx.strokeStyle = wizard.isEnemy ? "#ffaeaf" : "#d5b6ff";
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(-29, -17); ctx.lineTo(-31, -32); ctx.stroke();
-        const glow = ctx.createRadialGradient(-31, -32, 1, -31, -32, 11);
-        glow.addColorStop(0, wizard.isEnemy ? "rgba(255, 195, 182, .9)" : "rgba(222, 190, 255, .9)");
-        glow.addColorStop(1, "rgba(184, 141, 255, 0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(-31, -32, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = wizard.isEnemy ? "#ffc3ac" : "#dec1ff";
-        ctx.beginPath(); ctx.arc(-31, -32, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = look.mantle;
+        ctx.beginPath();
+        ctx.moveTo(-10, -8); ctx.lineTo(0, -13); ctx.lineTo(10, -8);
+        ctx.lineTo(13, -3); ctx.lineTo(0, 2); ctx.lineTo(-13, -3); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = look.trim;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-12, 4); ctx.quadraticCurveTo(0, 2, 12, 4); ctx.stroke();
+        ctx.fillStyle = look.trim;
+        ctx.beginPath(); ctx.moveTo(0, 3); ctx.lineTo(4, 7); ctx.lineTo(0, 11); ctx.lineTo(-4, 7); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = look.robe;
+        ctx.beginPath(); ctx.moveTo(10, -9); ctx.quadraticCurveTo(22, -4, 18, 4);
+        ctx.quadraticCurveTo(12, 1, 8, -3); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = look.skin;
+        ctx.beginPath(); ctx.arc(18, 2, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -17, 10, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = look.hair;
+        ctx.beginPath();
+        ctx.moveTo(-10, -19); ctx.quadraticCurveTo(-9, -29, 1, -29);
+        ctx.quadraticCurveTo(10, -27, 10, -20); ctx.lineTo(3, -23);
+        ctx.quadraticCurveTo(-2, -18, -10, -19); ctx.fill();
+        ctx.fillStyle = "#261d2a";
+        ctx.beginPath(); ctx.arc(4, -17, 1.25, 0, Math.PI * 2); ctx.fill();
+
+        if (look.style === "ember") {
+          ctx.fillStyle = look.robe;
+          ctx.beginPath();
+          ctx.moveTo(-14, -23); ctx.quadraticCurveTo(-15, -35, -7, -42);
+          ctx.quadraticCurveTo(0, -49, 5, -46); ctx.quadraticCurveTo(2, -39, 14, -23);
+          ctx.quadraticCurveTo(0, -19, -14, -23); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = look.trim; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, -23, 16, 3, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = look.trim;
+          ctx.beginPath(); ctx.moveTo(-5, -36); ctx.lineTo(-2, -40); ctx.lineTo(0, -35); ctx.closePath(); ctx.fill();
+        } else if (look.style === "frost") {
+          ctx.fillStyle = look.robe;
+          ctx.beginPath();
+          ctx.moveTo(-13, -22); ctx.lineTo(-12, -32); ctx.lineTo(-7, -28);
+          ctx.lineTo(-4, -42); ctx.lineTo(0, -30); ctx.lineTo(5, -46);
+          ctx.lineTo(8, -29); ctx.lineTo(13, -36); ctx.lineTo(14, -22);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = look.trim; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(-13, -22); ctx.lineTo(14, -22); ctx.stroke();
+          ctx.fillStyle = "#ecfaff";
+          ctx.beginPath(); ctx.arc(0, -28, 2.2, 0, Math.PI * 2); ctx.fill();
+        } else if (look.style === "grove") {
+          ctx.fillStyle = look.robe;
+          ctx.beginPath();
+          ctx.moveTo(-13, -23); ctx.quadraticCurveTo(-15, -34, -8, -38);
+          ctx.quadraticCurveTo(-4, -44, 0, -35); ctx.quadraticCurveTo(6, -44, 10, -38);
+          ctx.quadraticCurveTo(16, -32, 13, -22); ctx.quadraticCurveTo(0, -19, -13, -23);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#a8cf83";
+          ctx.beginPath(); ctx.ellipse(-9, -35, 4, 8, -.65, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(9, -35, 4, 8, .65, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = look.trim; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-10, -22); ctx.quadraticCurveTo(0, -19, 10, -22); ctx.stroke();
+        } else {
+          ctx.fillStyle = look.robe;
+          ctx.beginPath();
+          ctx.moveTo(-15, -22); ctx.lineTo(-11, -31); ctx.lineTo(-3, -29);
+          ctx.lineTo(5, -47); ctx.lineTo(7, -29); ctx.lineTo(15, -34);
+          ctx.lineTo(13, -22); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = look.trim;
+          ctx.beginPath(); ctx.moveTo(4, -38); ctx.lineTo(1, -30); ctx.lineTo(5, -31); ctx.lineTo(2, -24); ctx.lineTo(10, -33); ctx.lineTo(6, -32); ctx.closePath(); ctx.fill();
+        }
+
+        ctx.strokeStyle = "#76533e";
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(17, 1); ctx.lineTo(25, -13); ctx.lineTo(31, -29); ctx.stroke();
+        ctx.strokeStyle = look.trim;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(25, -13); ctx.lineTo(31, -29); ctx.stroke();
+        ctx.save();
+        ctx.shadowColor = look.magic;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = look.magic;
+        if (look.style === "frost") {
+          ctx.beginPath();
+          ctx.moveTo(31, -38); ctx.lineTo(36, -31); ctx.lineTo(31, -23);
+          ctx.lineTo(26, -31); ctx.closePath(); ctx.fill();
+        } else if (look.style === "grove") {
+          ctx.beginPath(); ctx.ellipse(31, -30, 4, 7, .5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(27, -25, 2, 0, Math.PI * 2); ctx.fill();
+        } else if (look.style === "storm") {
+          ctx.beginPath();
+          ctx.moveTo(31, -39); ctx.lineTo(26, -30); ctx.lineTo(31, -31);
+          ctx.lineTo(28, -22); ctx.lineTo(37, -33); ctx.lineTo(32, -32); ctx.closePath(); ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(31, -39); ctx.quadraticCurveTo(26, -31, 31, -26);
+          ctx.quadraticCurveTo(36, -32, 31, -39); ctx.fill();
+        }
+        ctx.restore();
 
         if (wizard.flash > 0) {
           ctx.globalAlpha = .45;
