@@ -255,7 +255,7 @@
         </div>
         <div class="round-clock" id="clock">60</div>
         <div class="combatant enemy">
-          <div class="fighter-name"><span id="enemyHpText">100</span> Rival <span class="sigil">✧</span></div>
+          <div class="fighter-name"><span id="enemyHpText">100</span> <span id="enemyName">Ember Witch</span> <span class="sigil">✧</span></div>
           <div class="health-track"><div class="health-fill" id="enemyHealth"></div></div>
         </div>
       </div>
@@ -290,6 +290,7 @@
       const enemyBar = document.getElementById("enemyHealth");
       const playerHpText = document.getElementById("playerHpText");
       const enemyHpText = document.getElementById("enemyHpText");
+      const enemyNameNode = document.getElementById("enemyName");
       const W = canvas.width;
       const H = canvas.height;
       const keys = new Set();
@@ -299,6 +300,12 @@
         r: .7 + (i % 4) * .34,
         phase: i * .73
       }));
+      const enemyRoster = [
+        { name: "Ember Witch", style: "ember", robe: "#a34457", mantle: "#592c49", trim: "#ffc27d", skin: "#efbaa5", hair: "#482b3d", magic: "#ff985b" },
+        { name: "Frost Seer", style: "frost", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
+        { name: "Moss Keeper", style: "grove", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
+        { name: "Storm Scholar", style: "storm", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" }
+      ];
       let state = "title";
       let player;
       let enemy;
@@ -308,11 +315,13 @@
       let lastTime = 0;
       let now = 0;
       let enemyThink = 0;
+      let nextEnemyIndex = 0;
       let animationFrame;
 
-      function makeWizard(x, y, isEnemy) {
+      function makeWizard(x, y, isEnemy, appearance) {
         return {
           x, y, hp: 100, isEnemy, radius: 19, facing: isEnemy ? -1 : 1,
+          appearance: isEnemy ? appearance || enemyRoster[0] : null,
           castCooldown: .15, dashCooldown: 0, dashTime: 0,
           vx: 0, vy: 0, invulnerable: 0, flash: 0, walk: 0
         };
@@ -320,7 +329,10 @@
 
       function startGame() {
         player = makeWizard(210, 348, false);
-        enemy = makeWizard(750, 348, true);
+        const appearance = enemyRoster[nextEnemyIndex];
+        nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
+        enemy = makeWizard(750, 348, true, appearance);
+        enemyNameNode.textContent = appearance.name;
         projectiles = [];
         particles = [];
         clock = 60;
