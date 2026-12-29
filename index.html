@@ -203,6 +203,39 @@
       color: #9896aa;
       font-size: 11px;
     }
+    .element-select {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0 0;
+    }
+    .element-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px 5px 6px;
+      border: 1px solid rgba(222, 211, 255, .13);
+      border-radius: 99px;
+      color: #aaa6bb;
+      background: rgba(255,255,255,.025);
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+      transition: border-color .15s ease, color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .element-button[data-element="fire"] { --element-color: #ff9470; --element-glow: rgba(255, 115, 77, .16); }
+    .element-button[data-element="frost"] { --element-color: #8deaff; --element-glow: rgba(93, 215, 255, .16); }
+    .element-button[data-element="nature"] { --element-color: #a9e88b; --element-glow: rgba(112, 218, 112, .16); }
+    .element-button[data-element="storm"] { --element-color: #d0b4ff; --element-glow: rgba(168, 126, 255, .18); }
+    .element-button[aria-pressed="true"] {
+      border-color: var(--element-color);
+      color: var(--element-color);
+      background: var(--element-glow);
+      box-shadow: 0 0 15px var(--element-glow);
+    }
+    .element-button:hover { color: var(--element-color); }
+    .element-button:focus-visible { outline: 2px solid var(--element-color); outline-offset: 2px; }
     .controls span { display: inline-flex; align-items: center; gap: 6px; }
     kbd {
       min-width: 22px;
@@ -229,6 +262,8 @@
       .card { padding: 20px 17px; }
       .card-copy { margin: 8px auto 13px; font-size: 11px; }
       .controls { gap: 7px 13px; font-size: 10px; }
+      .element-select { gap: 5px; margin-top: 10px; }
+      .element-button { padding: 4px 8px 4px 5px; font-size: 9px; }
     }
   </style>
 </head>
@@ -263,15 +298,21 @@
         <div class="card">
           <p class="card-kicker">Aethermoor · Starfall Academy</p>
           <h2 id="overlayTitle">Ready your wand</h2>
-          <p class="card-copy" id="overlayCopy">Outwit your rival, dodge their spells, and be the last wizard standing.</p>
+          <p class="card-copy" id="overlayCopy">Choose an element, outwit your rival, and be the last wizard standing.</p>
           <button class="start-button" id="startButton" type="button">Enter the arena</button>
           <p class="key-hint">Best of luck, apprentice. The portraits are watching.</p>
         </div>
       </div>
     </section>
+    <div class="element-select" role="group" aria-label="Choose your magic element">
+      <button class="element-button" type="button" data-element="fire" aria-pressed="true"><kbd>1</kbd> Fire</button>
+      <button class="element-button" type="button" data-element="frost" aria-pressed="false"><kbd>2</kbd> Frost</button>
+      <button class="element-button" type="button" data-element="nature" aria-pressed="false"><kbd>3</kbd> Nature</button>
+      <button class="element-button" type="button" data-element="storm" aria-pressed="false"><kbd>4</kbd> Storm</button>
+    </div>
     <nav class="controls" aria-label="Game controls">
       <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
-      <span><kbd>SPACE</kbd> Cast</span>
+      <span><kbd>SPACE</kbd> Cast selected element</span>
       <span><kbd>SHIFT</kbd> Dash</span>
       <span><kbd>ESC</kbd> Pause</span>
     </nav>
