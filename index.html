@@ -612,6 +612,75 @@
         ctx.lineTo(960, 305); ctx.closePath(); ctx.fill();
 
         ctx.save();
+        ctx.globalAlpha = .68;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#1b1b31";
+        ctx.lineWidth = 17;
+        ctx.beginPath();
+        ctx.moveTo(132, 290);
+        ctx.bezierCurveTo(155, 151, 345, 145, 480, 143);
+        ctx.bezierCurveTo(615, 145, 805, 151, 828, 290);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(220, 187, 255, .36)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(136, 286);
+        ctx.bezierCurveTo(160, 157, 346, 151, 480, 149);
+        ctx.bezierCurveTo(614, 151, 800, 157, 824, 286);
+        ctx.stroke();
+
+        for (const x of [145, 228, 732, 815]) {
+          ctx.fillStyle = "#25243c";
+          ctx.fillRect(x - 9, 222, 18, 68);
+          ctx.fillStyle = "#3c3458";
+          ctx.fillRect(x - 13, 218, 26, 7);
+          ctx.fillRect(x - 14, 286, 28, 5);
+          ctx.strokeStyle = "rgba(205, 178, 242, .38)";
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x, 227); ctx.lineTo(x, 282); ctx.stroke();
+          ctx.fillStyle = "rgba(190, 152, 255, .68)";
+          ctx.beginPath(); ctx.arc(x, 215, 3, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.strokeStyle = "rgba(191, 157, 234, .16)";
+        ctx.lineWidth = 1;
+        for (const y of [267, 278, 288]) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.quadraticCurveTo(190, y - 10, 360, y + 3);
+          ctx.moveTo(600, y + 3);
+          ctx.quadraticCurveTo(770, y - 10, 960, y);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 38; i++) {
+          const x = 15 + i * 25;
+          if (x > 375 && x < 585) continue;
+          const y = 257 + (i % 3) * 8;
+          ctx.fillStyle = i % 4 === 0 ? "rgba(255, 215, 163, .7)" : "rgba(178, 151, 232, .52)";
+          ctx.beginPath(); ctx.arc(x, y, i % 4 === 0 ? 1.8 : 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(480, 228);
+        ctx.rotate(now * .000035);
+        ctx.strokeStyle = "rgba(188, 151, 255, .28)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(0, 0, 100, 79, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([3, 9]);
+        ctx.strokeStyle = "rgba(244, 208, 155, .36)";
+        ctx.beginPath(); ctx.ellipse(0, 0, 113, 90, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          ctx.fillStyle = i % 2 ? "#c8a9ff" : "#f4d39c";
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * 106, Math.sin(a) * 84, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
         ctx.globalAlpha = .8;
         ctx.fillStyle = "#191c30";
         ctx.beginPath();
@@ -657,6 +726,27 @@
         for (let x = -400; x < W + 450; x += 125) {
           ctx.beginPath(); ctx.moveTo(W / 2 + (x - W / 2) * .28, 290); ctx.lineTo(x, H); ctx.stroke();
         }
+
+        ctx.fillStyle = "rgba(16, 18, 32, .42)";
+        ctx.beginPath(); ctx.ellipse(W / 2, 414, 294, 80, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(245, 207, 151, .2)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(W / 2, 414, 292, 78, 0, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(W / 2, 411, 255, 66, 0, 0, Math.PI * 2); ctx.clip();
+        ctx.strokeStyle = "rgba(198, 180, 226, .12)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 12; i++) {
+          const angle = i * Math.PI / 6;
+          ctx.beginPath();
+          ctx.moveTo(W / 2, 411);
+          ctx.lineTo(W / 2 + Math.cos(angle) * 280, 411 + Math.sin(angle) * 80);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = "rgba(244, 209, 157, .11)";
+        ctx.beginPath(); ctx.ellipse(W / 2, 411, 146, 38, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
 
         const daisGlow = ctx.createRadialGradient(W / 2, 412, 12, W / 2, 412, 290);
         daisGlow.addColorStop(0, "rgba(171, 130, 227, .17)");
