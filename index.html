@@ -140,6 +140,16 @@
       transition: width .18s ease;
     }
     .enemy .health-fill { margin-left: auto; background: linear-gradient(90deg, #ffb078, #ff798f); }
+    .weakness-label {
+      margin-top: 5px;
+      color: #ffd28b;
+      font-size: 8px;
+      font-weight: 750;
+      letter-spacing: .12em;
+      text-align: right;
+      text-shadow: 0 0 12px rgba(255, 190, 110, .32);
+      text-transform: uppercase;
+    }
     .round-clock {
       margin-top: 1px;
       color: #f5e5bb;
@@ -263,6 +273,7 @@
       .fighter-name { margin-bottom: 4px; font-size: 8px; }
       .sigil { font-size: 10px; }
       .health-track { height: 6px; }
+      .weakness-label { margin-top: 3px; font-size: 7px; }
       .round-clock { font-size: 17px; }
       .card { padding: 20px 17px; }
       .card-copy { margin: 8px auto 13px; font-size: 11px; }
@@ -297,6 +308,7 @@
         <div class="combatant enemy">
           <div class="fighter-name"><span id="enemyHpText">100</span> <span id="enemyName">Ember Witch</span> <span class="sigil">✧</span></div>
           <div class="health-track"><div class="health-fill" id="enemyHealth"></div></div>
+          <div class="weakness-label">Weak to <span id="enemyWeakness">Water</span> · +50% damage</div>
         </div>
       </div>
       <div class="overlay" id="overlay">
@@ -341,6 +353,7 @@
       const playerHpText = document.getElementById("playerHpText");
       const enemyHpText = document.getElementById("enemyHpText");
       const enemyNameNode = document.getElementById("enemyName");
+      const enemyWeaknessNode = document.getElementById("enemyWeakness");
       const specialSpellControl = document.getElementById("specialSpellControl");
       const specialSpellName = document.getElementById("specialSpellName");
       const specialSpellStatus = document.getElementById("specialSpellStatus");
@@ -354,13 +367,13 @@
         phase: i * .73
       }));
       const enemyRoster = [
-        { name: "Ember Witch", style: "ember", element: "fire", robe: "#a34457", mantle: "#592c49", trim: "#ffc27d", skin: "#efbaa5", hair: "#482b3d", magic: "#ff985b" },
-        { name: "Frost Seer", style: "frost", element: "frost", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
-        { name: "Moss Keeper", style: "grove", element: "nature", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
-        { name: "Storm Scholar", style: "storm", element: "storm", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" },
-        { name: "Water Oracle", style: "water", element: "water", robe: "#317b91", mantle: "#234c62", trim: "#a0f1ee", skin: "#e9c2ad", hair: "#253d57", magic: "#64d9e8" },
-        { name: "Earth Warden", style: "earth", element: "earth", robe: "#806044", mantle: "#493c33", trim: "#e4bd83", skin: "#dfb894", hair: "#3d3027", magic: "#d8aa68" },
-        { name: "Gale Dancer", style: "wind", element: "wind", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
+        { name: "Ember Witch", style: "ember", element: "fire", weakness: "water", robe: "#a34457", mantle: "#592c49", trim: "#ffc27d", skin: "#efbaa5", hair: "#482b3d", magic: "#ff985b" },
+        { name: "Frost Seer", style: "frost", element: "frost", weakness: "fire", robe: "#446b91", mantle: "#30465e", trim: "#a9eaff", skin: "#eccbb9", hair: "#d8dced", magic: "#8dedff" },
+        { name: "Moss Keeper", style: "grove", element: "nature", weakness: "fire", robe: "#507b5c", mantle: "#324f47", trim: "#d5d88b", skin: "#dfb894", hair: "#493b32", magic: "#a8e882" },
+        { name: "Storm Scholar", style: "storm", element: "storm", weakness: "earth", robe: "#5c4c87", mantle: "#343251", trim: "#f0d48e", skin: "#efc1aa", hair: "#332c4d", magic: "#d4b8ff" },
+        { name: "Water Oracle", style: "water", element: "water", weakness: "earth", robe: "#317b91", mantle: "#234c62", trim: "#a0f1ee", skin: "#e9c2ad", hair: "#253d57", magic: "#64d9e8" },
+        { name: "Earth Warden", style: "earth", element: "earth", weakness: "wind", robe: "#806044", mantle: "#493c33", trim: "#e4bd83", skin: "#dfb894", hair: "#3d3027", magic: "#d8aa68" },
+        { name: "Gale Dancer", style: "wind", element: "wind", weakness: "frost", robe: "#527d82", mantle: "#344c5b", trim: "#b6f3dd", skin: "#efc7b0", hair: "#354b55", magic: "#9cebd0" }
       ];
       const elementTypes = {
         fire: { name: "Fire", color: "#ff7652", light: "#ffe2a1", glow: "rgba(255, 118, 82, .88)", damage: 24, speed: 390, radius: 7, cooldown: .38, specialName: "Flame Nova", specialCooldown: 4.5, specialRange: 150, specialDamage: 16 },
@@ -371,6 +384,7 @@
         earth: { name: "Earth", color: "#c7965d", light: "#f4d8a5", glow: "rgba(199, 150, 93, .9)", damage: 21, speed: 325, radius: 10, cooldown: .48, knockback: 1.55, slow: .45, specialName: "Earthshaker", specialCooldown: 5.6, specialRange: 165, specialDamage: 18, specialKnockback: 2.2, specialSlow: 1.35 },
         wind: { name: "Wind", color: "#8ed9bb", light: "#e4fff3", glow: "rgba(142, 217, 187, .9)", damage: 15, speed: 650, radius: 6, cooldown: .29, knockback: 1.25, specialName: "Cyclone", specialCooldown: 5, specialRange: 205, specialDamage: 14, specialKnockback: 2.3 }
       };
+      const weaknessMultiplier = 1.5;
       let state = "title";
       let player;
       let enemy;
@@ -417,6 +431,7 @@
         nextEnemyIndex = (nextEnemyIndex + 1) % enemyRoster.length;
         enemy = makeWizard(750, 348, true, appearance);
         enemyNameNode.textContent = appearance.name;
+        enemyWeaknessNode.textContent = elementTypes[appearance.weakness].name;
         player.element = selectedElement;
         projectiles = [];
         particles = [];
@@ -529,7 +544,9 @@
       function hit(target, projectile) {
         if (target.invulnerable > 0) return;
         const spell = elementTypes[projectile.element];
-        target.hp = Math.max(0, target.hp - projectile.damage);
+        const exploitsWeakness = target.isEnemy && target.appearance.weakness === projectile.element;
+        const damage = projectile.damage * (exploitsWeakness ? weaknessMultiplier : 1);
+        target.hp = Math.max(0, target.hp - damage);
         const slow = projectile.slow || spell.slow;
         if (slow) target.slowTimer = Math.max(target.slowTimer, slow);
         if (spell.healing) projectile.owner.hp = Math.min(100, projectile.owner.hp + spell.healing);
@@ -546,7 +563,7 @@
         const force = projectile.knockback || spell.knockback || 1;
         target.x += projectile.vx / knock * 13 * force;
         target.y += projectile.vy / knock * 8 * force;
-        spawnBurst(target.x, target.y - 7, projectile.color, 13);
+        spawnBurst(target.x, target.y - 7, exploitsWeakness ? "#ffe29a" : projectile.color, exploitsWeakness ? 20 : 13);
         if (target.hp <= 0) endGame(target === enemy ? "player" : "enemy");
       }
 
