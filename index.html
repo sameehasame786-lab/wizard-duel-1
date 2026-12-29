@@ -539,8 +539,6 @@
         state = "playing";
         overlay.hidden = true;
         updateHud();
-        refreshSpellRecommendation(enemyRoster[0].weakness);
-        selectElement(enemyRoster[0].weakness);
         lastTime = performance.now();
       }
 
@@ -1691,6 +1689,8 @@
         if (state === "paused") {
           state = "playing";
           overlay.hidden = true;
+          refreshSpellRecommendation(enemyRoster[0].weakness);
+          selectElement(enemyRoster[0].weakness);
           lastTime = performance.now();
         } else {
           startGame();
